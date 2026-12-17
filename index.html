@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>รุ่งเรืองอพาร์ทเม้นท์</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="max-w-md mx-auto p-4 space-y-4">
+    <!-- Header -->
+    <div class="bg-blue-900 text-white rounded-2xl p-5 shadow">
+      <div class="flex justify-between items-start">
+        <div>
+          <p class="text-xs text-blue-200">ระบบบริหารจัดการหอพัก</p>
+          <h1 class="text-xl font-bold mt-0.5">รุ่งเรืองอพาร์ทเม้นท์</h1>
+        </div>
+        <button onclick="openFullSystem()" class="bg-white/15 hover:bg-white/25 text-xs px-3 py-1.5 rounded-lg border border-white/30">
+          เปิดระบบเต็ม ↗
+        </button>
+      </div>
+      <div id="userBox" class="mt-4 pt-3 border-t border-blue-800 text-xs text-blue-100">
+        กำลังเชื่อมต่อ LINE LIFF...
+      </div>
+    </div>
+
+    <!-- สถานะการเชื่อมต่อ Google Sheets -->
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+      <h2 class="font-bold text-slate-700 mb-2">สถานะผังห้องพัก (ข้อมูลสดจาก Google Sheets)</h2>
+      <div id="statusBox" class="text-sm text-slate-500">กำลังโหลดข้อมูลห้องพัก 24 ห้อง...</div>
+      <div id="roomGrid" class="grid grid-cols-4 gap-2 mt-3"></div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      LIFF_ID: '2013238795-9man2PVn',
+      GAS_API_URL: 'https://script.google.com/macros/s/AKfycbybTSq6NB2m-ncLddw64uL0TVQA7L6z0uxcorr1ahY70g3EfW2PuYyOSyy8aKGHgOw6jg/exec'
+    };
+
+    let currentUid = '';
+
+    // ฟังก์ชันกลางเรียก API รองรับทั้งตอนเปิดใน LIFF และเปิดใน GAS โดยตรง
+    async function callApi(action, payload = {}) {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(res => res.ok ? resolve(res.data) : reject(new Error(res.error)))
+            .withFailureHandler(err => reject(err))
+            .apiRequest(action, payload);
+        });
+      }
+      const res = await fetch(CONFIG.GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, payload })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'เชื่อมต่อ API ไม่สำเร็จ');
+      return json.data;
+    }
+
+    // เปิดหน้าเว็บระบบเต็มบนเบราว์เซอร์ภายนอก
+    function openFullSystem() {
+      const targetUrl = `${CONFIG.GAS_API_URL}?view=admin&uid=${encodeURIComponent(currentUid)}`;
+      if (typeof liff !== 'undefined' && liff.isInClient()) {
+        liff.openWindow({ url: targetUrl, external: true });
+      } else {
+        window.open(targetUrl, '_blank');
+      }
+    }
+
+    async function initApp() {
+      const userBox = document.getElementById('userBox');
+      const statusBox = document.getElementById('statusBox');
+      const roomGrid = document.getElementById('roomGrid');
+
+      try {
+        // 1. เริ่มต้น LIFF SDK (ข้ามถ้าเปิดผ่าน GAS Web App โดยตรง)
+        const isGasHost = window.location.hostname.includes('googleusercontent.com') || window.location.hostname.includes('script.google.com');
+        if (!isGasHost && CONFIG.LIFF_ID !== 'YOUR_LIFF_ID') {
+          await liff.init({ liffId: CONFIG.LIFF_ID });
+          if (liff.isLoggedIn()) {
+            const profile = await liff.getProfile();
+            currentUid = profile.userId;
+            userBox.innerHTML = `👤 <b>${profile.displayName}</b><br><span class="opacity-75">ID: ${currentUid}</span>`;
+          } else if (liff.isInClient()) {
+            liff.login();
+            return;
+          } else {
+            userBox.textContent = 'โหมดบุคคลทั่วไป (เปิดผ่านเบราว์เซอร์)';
+          }
+        } else {
+          const urlParams = new URLSearchParams(window.location.search);
+          currentUid = urlParams.get('uid') || '';
+          userBox.textContent = 'โหมดระบบเต็ม (Google Apps Script Web App)';
+        }
+
+        // 2. ทดสอบดึงข้อมูลห้องพัก 24 ห้องจาก Google Sheets
+        const data = await callApi('getPublicInit', { uid: currentUid });
+        statusBox.innerHTML = `<span class="text-emerald-600 font-semibold">✅ เชื่อมต่อฐานข้อมูลสำเร็จ! พบห้องพักทั้งหมด ${data.rooms.length} ห้อง</span>`;
+
+        roomGrid.innerHTML = data.rooms.map(r => {
+          const isFree = r.Status === 'ว่าง';
+          const badgeColor = isFree ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-800';
+          return `
+            <div class="border rounded-xl p-2 text-center ${badgeColor}">
+              <div class="font-bold text-sm">${r.RoomID}</div>
+              <div class="text-[10px]">${r.RoomType}</div>
+              <div class="text-[10px] font-semibold mt-0.5">${r.Status}</div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        statusBox.innerHTML = `<span class="text-red-600">❌ เกิดข้อผิดพลาด: ${err.message}</span>`;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
