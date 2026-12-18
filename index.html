@@ -865,7 +865,9 @@ async function initApp() {
   showLoader('กำลังเชื่อมต่อระบบรุ่งเรืองอพาร์ทเม้นท์...');
   try {
     const params = await getInitialUrlParams();
-    const isGasHost = window.location.hostname.includes('googleusercontent.com') || window.location.hostname.includes('script.google.com');
+    const isGasHost = (typeof google !== 'undefined' && google.script && google.script.run) ||
+  window.location.hostname.includes('googleusercontent.com') ||
+  window.location.hostname.includes('script.google.com');
 
     if (!isGasHost && typeof liff !== 'undefined') {
       await liff.init({ liffId: CONFIG.LIFF_ID });
