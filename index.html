@@ -205,7 +205,11 @@
         <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-900">
           <div class="font-bold mb-1">ช่องทางโอนเงินค่าเช่า</div>
           <div id="tnBankInfo">-</div>
-          <div class="text-[11px] text-blue-700 mt-1">* หลังโอนเงินแล้วให้กด "แนบสลิป" และรอแอดมินอนุมัติเพื่อปลดล็อกปุ่มดาวน์โหลดใบเสร็จรับเงิน</div>
+          <div id="tnQrBox" class="hidden mt-3 bg-white border border-blue-100 rounded-xl p-3 text-center max-w-[240px]">
+            <img id="tnQrImg" src="" alt="QR Code รับโอนเงิน" class="w-44 h-44 object-contain mx-auto rounded-lg border">
+            <a id="tnQrLink" href="#" target="_blank" class="inline-block mt-1.5 text-[11px] text-blue-700 underline">เปิดดู / บันทึกรูป QR Code</a>
+          </div>
+          <div class="text-[11px] text-blue-700 mt-2">* หลังโอนเงินแล้วให้กด "แนบสลิป" และรอแอดมินอนุมัติเพื่อปลดล็อกปุ่มดาวน์โหลดใบเสร็จรับเงิน</div>
         </div>
         <div id="tnInvoiceList" class="space-y-3"></div>
       </div>
@@ -546,11 +550,17 @@
           <label class="font-semibold text-slate-600">ข้อมูลบัญชีธนาคารรับโอน</label>
           <input id="set_BANK_INFO" class="w-full mt-1 px-3 py-2 border rounded-xl">
         </div>
-        <div>
-          <label class="font-semibold text-slate-600">เบอร์พร้อมเพย์รับโอน</label>
-          <input id="set_PROMPTPAY_ID" class="w-full mt-1 px-3 py-2 border rounded-xl">
+        <div class="sm:col-span-2 bg-slate-50 p-3.5 rounded-xl border space-y-2">
+          <label class="font-semibold text-slate-700 block">ภาพ QR Code รับโอนเงิน</label>
+          <input id="set_QR_FILE" type="file" accept="image/*" onchange="previewSelectedQr(event)" class="w-full text-xs">
+          <input type="hidden" id="set_PAYMENT_QR_URL">
+          <div id="set_QR_PREVIEW_WRAP" class="hidden flex items-start gap-3 pt-1">
+            <img id="set_QR_PREVIEW" src="" alt="ตัวอย่าง QR Code" class="w-32 h-32 object-contain bg-white border rounded-xl p-1">
+            <button type="button" onclick="clearQrImage()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] font-semibold">ลบรูป QR</button>
+          </div>
+          <div class="text-[11px] text-slate-500">เลือกไฟล์ภาพ QR Code ของบัญชีรับโอน แล้วกด "บันทึกการตั้งค่าทั้งหมด" เพื่ออัปโหลดลง Google Drive</div>
         </div>
-        <div>
+        <div class="sm:col-span-2">
           <label class="font-semibold text-slate-600">หมวดหมู่รายจ่าย (คั่นด้วยจุลภาค ,)</label>
           <input id="set_EXPENSE_CATEGORIES" class="w-full mt-1 px-3 py-2 border rounded-xl">
         </div>
@@ -582,6 +592,9 @@
       <div class="bg-blue-50 p-3 rounded-xl text-blue-900">
         <div>ประเภท: <b id="bkTypeLabel"></b> | อัตรา: <b id="bkPriceLabel"></b></div>
         <div id="bkDepositHint" class="text-[11px] mt-0.5"></div>
+        <div id="bkQrBox" class="hidden mt-2 text-center">
+          <img id="bkQrImg" src="" alt="QR Code มัดจำ" class="w-36 h-36 object-contain mx-auto bg-white p-1.5 rounded-lg border">
+        </div>
       </div>
       <div>
         <label class="font-medium">ชื่อ-นามสกุล ผู้จอง</label>
@@ -624,6 +637,10 @@
         <div>บิลเลขที่: <b id="spInvLabel"></b></div>
         <div class="text-base font-bold mt-0.5">ยอดโอน: <span id="spAmtLabel"></span> ฿</div>
         <div id="spBankLabel" class="mt-1 text-[11px]"></div>
+        <div id="spQrBox" class="hidden mt-2 text-center">
+          <img id="spQrImg" src="" alt="QR Code โอนเงิน" class="w-40 h-40 object-contain mx-auto bg-white p-1.5 rounded-lg border">
+          <div class="text-[10px] text-emerald-700 mt-1">สแกนหรือบันทึกรูปเพื่อโอนเงิน</div>
+        </div>
       </div>
       <div>
         <label class="font-medium">เลือกรูปสลิปการโอนเงิน</label>
@@ -780,7 +797,7 @@ function currentYYYYMM() {
 }
 function calcDefaultDueDate(ym, dueDay = 5) {
   const [y, m] = ym.split('-').map(Number);
-  const next = new Date(y, m, dueDay); // เดือนถัดไปวันที่ dueDay
+  const next = new Date(y, m, dueDay);
   return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
 }
 function openModal(id) { const e = document.getElementById(id); e.classList.remove('hidden'); e.classList.add('flex'); }
@@ -807,6 +824,60 @@ function compressImageFile(file, maxWidth = 1000, quality = 0.75) {
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
+}
+
+// ฟังก์ชันช่วยจัดการรูป QR Code
+function toDirectImgUrl(url) {
+  if (!url) return '';
+  const s = String(url).trim();
+  const m1 = s.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  const fileId = (m1 && m1[1]) || (m2 && m2[1]);
+  if (fileId && s.includes('drive.google.com')) {
+    return `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`;
+  }
+  return s;
+}
+
+function compressQrImage(file, maxWidth = 900) {
+  return new Promise((resolve, reject) => {
+    if (!file) return resolve('');
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const ratio = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * ratio;
+        canvas.height = img.height * ratio;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function previewSelectedQr(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('set_QR_PREVIEW').src = e.target.result;
+    document.getElementById('set_QR_PREVIEW_WRAP').classList.remove('hidden');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearQrImage() {
+  document.getElementById('set_QR_FILE').value = '';
+  document.getElementById('set_PAYMENT_QR_URL').value = '';
+  document.getElementById('set_QR_PREVIEW').src = '';
+  document.getElementById('set_QR_PREVIEW_WRAP').classList.add('hidden');
+  showToast('นำรูปออกแล้ว กด "บันทึกการตั้งค่าทั้งหมด" เพื่อยืนยันการลบ');
 }
 
 // Dual-Mode API Caller (รองรับทั้ง GAS Web App และ LINE LIFF)
@@ -866,8 +937,8 @@ async function initApp() {
   try {
     const params = await getInitialUrlParams();
     const isGasHost = (typeof google !== 'undefined' && google.script && google.script.run) ||
-  window.location.hostname.includes('googleusercontent.com') ||
-  window.location.hostname.includes('script.google.com');
+      window.location.hostname.includes('googleusercontent.com') ||
+      window.location.hostname.includes('script.google.com');
 
     if (!isGasHost && typeof liff !== 'undefined') {
       await liff.init({ liffId: CONFIG.LIFF_ID });
@@ -968,6 +1039,9 @@ function openBookingModal(roomId) {
   document.getElementById('bkTypeLabel').textContent = room.RoomType;
   document.getElementById('bkPriceLabel').textContent = `${fmtInt(room.BaseRent)} ฿/${room.RoomType === 'รายวัน' ? 'วัน' : 'เดือน'}`;
   document.getElementById('bkDepositHint').textContent = `เงินมัดจำ/ประกัน: ${fmtInt(room.Deposit)} ฿ | บัญชี: ${STATE.publicData.settings.BANK_INFO || '-'}`;
+  const bkQr = toDirectImgUrl(STATE.publicData.settings.PAYMENT_QR_URL);
+  document.getElementById('bkQrBox').classList.toggle('hidden', !bkQr);
+  if (bkQr) document.getElementById('bkQrImg').src = bkQr;
   document.getElementById('bkGuestName').value = STATE.displayName || '';
   openModal('bookingModal');
 }
@@ -1054,7 +1128,14 @@ function renderTenantDashboard() {
   document.getElementById('tnRoomId').textContent = tenant.RoomID;
   document.getElementById('tnFullName').textContent = tenant.FullName;
   document.getElementById('tnContract').textContent = `${fmtDate(tenant.ContractStart)} – ${fmtDate(tenant.ContractEnd)}`;
-  document.getElementById('tnBankInfo').textContent = `${settings.BANK_INFO} | พร้อมเพย์: ${settings.PROMPTPAY_ID}`;
+  document.getElementById('tnBankInfo').textContent = settings.BANK_INFO || '-';
+
+  const tnQr = toDirectImgUrl(settings.PAYMENT_QR_URL);
+  document.getElementById('tnQrBox').classList.toggle('hidden', !tnQr);
+  if (tnQr) {
+    document.getElementById('tnQrImg').src = tnQr;
+    document.getElementById('tnQrLink').href = tnQr;
+  }
 
   const unpaid = invoices.filter(i => i.Status === 'Unpaid' || i.Status === 'PendingVerify')
     .reduce((s, i) => s + Number(i.TotalAmount || 0), 0);
@@ -1118,6 +1199,9 @@ function openSlipModal(invId, amt) {
   document.getElementById('spInvLabel').textContent = invId;
   document.getElementById('spAmtLabel').textContent = fmtNum(amt);
   document.getElementById('spBankLabel').textContent = STATE.tenantData.settings.BANK_INFO || '';
+  const spQr = toDirectImgUrl(STATE.tenantData.settings.PAYMENT_QR_URL);
+  document.getElementById('spQrBox').classList.toggle('hidden', !spQr);
+  if (spQr) document.getElementById('spQrImg').src = spQr;
   openModal('slipModal');
 }
 
@@ -1186,6 +1270,7 @@ function openPrintDoc(invoiceId, docType, receiptNo = '') {
   const s = STATE.tenantData.settings;
   const t = STATE.tenantData.tenant;
   const isReceipt = docType === 'receipt';
+  const qrUrl = toDirectImgUrl(s.PAYMENT_QR_URL);
   document.getElementById('printArea').innerHTML = `
     <div class="border-2 border-slate-800 p-5 rounded-xl space-y-3">
       <div class="flex justify-between items-start border-b pb-3">
@@ -1216,7 +1301,8 @@ function openPrintDoc(invoiceId, docType, receiptNo = '') {
         </tbody>
       </table>
       <div class="text-[11px] text-slate-600 pt-2">
-        ${isReceipt ? '✅ ได้รับชำระเงินเรียบร้อยแล้ว ขอบคุณที่ใช้บริการรุ่งเรืองอพาร์ทเม้นท์' : `ช่องทางโอนเงิน: ${s.BANK_INFO} (ชำระหลังวันที่ ${s.DUE_DAY || 5} ปรับวันละ ${s.LATE_FEE_PER_DAY || 50} บาท)`}
+        ${isReceipt ? '✅ ได้รับชำระเงินเรียบร้อยแล้ว ขอบคุณที่ใช้บริการรุ่งเรืองอพาร์ทเม้นท์' : `ช่องทางโอนเงิน: ${s.BANK_INFO || '-'} (ชำระหลังวันที่ ${s.DUE_DAY || 5} ปรับวันละ ${s.LATE_FEE_PER_DAY || 50} บาท)`}
+        ${(!isReceipt && qrUrl) ? `<div class="mt-2"><img src="${qrUrl}" alt="QR Code รับโอนเงิน" class="w-28 h-28 object-contain border rounded p-1"></div>` : ''}
       </div>
     </div>`;
   openModal('printModal');
@@ -1449,10 +1535,11 @@ function onMeterInput(roomId, type, val) {
   if (type === 'water') { row.waterCurr = val; if (Number(val) >= Number(row.waterPrev)) row.waterRollover = false; }
   else { row.elecCurr = val; if (Number(val) >= Number(row.elecPrev)) row.elecRollover = false; }
   renderMeterGrid();
-  // คืนโฟกัสกลับช่องเดิม
-  const idx = STATE.meterData.rows.filter(r => true).findIndex(r => r.roomId === roomId);
   const el = document.querySelector(`input[data-col="${type}"][oninput*="'${roomId}'"]`);
-  if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  if (el) {
+    el.focus();
+    try { el.setSelectionRange(el.value.length, el.value.length); } catch (_) {}
+  }
 }
 
 function onFeeInput(roomId, val) {
@@ -1701,7 +1788,8 @@ async function saveMtUpdate(ticketId) {
 
 function renderAdminAccounting() {
   const { expenses, kpi, settings } = STATE.adminData;
-  const cats = (settings.EXPENSE_CATEGORIES || 'อื่นๆ').split(',').map(x => x.trim()).filter(Boolean);
+  const rawCats = settings.EXPENSE_CATEGORIES;
+  const cats = (Array.isArray(rawCats) ? rawCats : String(rawCats || 'อื่นๆ').split(',')).map(x => x.trim()).filter(Boolean);
   document.getElementById('expCategory').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
   document.getElementById('accSummaryBadge').textContent = `รับ ${fmtInt(kpi.paidIncome)} ฿ | จ่าย ${fmtInt(kpi.totalExpense)} ฿ | สุทธิ ${fmtInt(kpi.netProfit)} ฿`;
 
@@ -1744,20 +1832,36 @@ async function removeExpense(expenseId) {
 
 function renderAdminSettings() {
   const s = STATE.adminData.settings;
-  ['WATER_RATE', 'WATER_MODEL', 'WATER_MIN_CHARGE', 'WATER_MIN_UNITS', 'ELEC_RATE', 'METER_DIGITS', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'PROMPTPAY_ID', 'EXPENSE_CATEGORIES']
+  ['WATER_RATE', 'WATER_MODEL', 'WATER_MIN_CHARGE', 'WATER_MIN_UNITS', 'ELEC_RATE', 'METER_DIGITS', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'PAYMENT_QR_URL', 'EXPENSE_CATEGORIES']
     .forEach(k => { const el = document.getElementById('set_' + k); if (el) el.value = s[k] ?? ''; });
+
+  const qrUrl = toDirectImgUrl(s.PAYMENT_QR_URL);
+  document.getElementById('set_QR_FILE').value = '';
+  document.getElementById('set_QR_PREVIEW_WRAP').classList.toggle('hidden', !qrUrl);
+  if (qrUrl) document.getElementById('set_QR_PREVIEW').src = qrUrl;
 }
 
 async function submitSettings(e) {
   e.preventDefault();
-  showLoader('กำลังบันทึกการตั้งค่า...');
+  showLoader('กำลังบันทึกการตั้งค่าและอัปโหลด QR Code...');
   try {
     const payload = {};
-    ['WATER_RATE', 'WATER_MODEL', 'WATER_MIN_CHARGE', 'WATER_MIN_UNITS', 'ELEC_RATE', 'METER_DIGITS', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'PROMPTPAY_ID', 'EXPENSE_CATEGORIES']
+    ['WATER_RATE', 'WATER_MODEL', 'WATER_MIN_CHARGE', 'WATER_MIN_UNITS', 'ELEC_RATE', 'METER_DIGITS', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'PAYMENT_QR_URL', 'EXPENSE_CATEGORIES']
       .forEach(k => { payload[k] = document.getElementById('set_' + k).value; });
-    await callApi('saveSettings', payload);
-    showToast('บันทึกการตั้งค่าระบบเรียบร้อยแล้ว');
-  } catch (err) { showToast(err.message, true); } finally { hideLoader(); }
+
+    const qrFile = document.getElementById('set_QR_FILE').files[0];
+    if (qrFile) payload.qrBase64 = await compressQrImage(qrFile);
+
+    const res = await callApi('saveSettings', payload);
+    if (STATE.publicData && STATE.publicData.settings) {
+      if (res && res.paymentQrUrl) STATE.publicData.settings.PAYMENT_QR_URL = res.paymentQrUrl;
+      else if (!payload.PAYMENT_QR_URL) STATE.publicData.settings.PAYMENT_QR_URL = '';
+    }
+    showToast('บันทึกการตั้งค่าเรียบร้อยแล้ว');
+    loadAdminDashboard();
+  } catch (err) {
+    showToast(err.message, true);
+  } finally { hideLoader(); }
 }
 
 window.addEventListener('DOMContentLoaded', initApp);
