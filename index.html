@@ -2,15 +2,32 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>รุ่งเรืองอพาร์ทเม้นท์ — ระบบบริหารจัดการหอพัก</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
-    body { font-family: 'Prompt', sans-serif; }
+    body {
+      font-family: 'Prompt', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 768px) {
+      body { padding-bottom: 2rem; }
+    }
+    .safe-bottom-nav {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* ป้องกันหน้าจอซูมอัตโนมัติบน iOS LINE เมื่อจิ้มช่องกรอกข้อมูล */
+    @media (max-width: 767px) {
+      input:not([type="checkbox"]):not([type="file"]), select, textarea {
+        font-size: 16px !important;
+      }
+    }
     @media print {
       body * { visibility: hidden; }
       #printArea, #printArea * { visibility: visible; }
@@ -19,22 +36,22 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen pb-20 md:pb-8">
+<body class="bg-slate-50 text-slate-800 min-h-screen">
 
 <!-- ==================== GLOBAL LOADING & TOAST ==================== -->
-<div id="loader" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-[90] hidden items-center justify-center">
-  <div class="bg-white rounded-2xl px-6 py-4 shadow-xl flex items-center gap-3">
-    <div class="w-5 h-5 border-2 border-blue-800 border-t-transparent rounded-full animate-spin"></div>
+<div id="loader" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-[90] hidden items-center justify-center p-4">
+  <div class="bg-white rounded-2xl px-5 py-4 shadow-xl flex items-center gap-3">
+    <div class="w-5 h-5 border-2 border-blue-800 border-t-transparent rounded-full animate-spin shrink-0"></div>
     <span id="loaderText" class="text-sm font-medium text-slate-700">กำลังโหลดข้อมูล...</span>
   </div>
 </div>
-<div id="toast" class="fixed top-4 right-4 z-[95] hidden max-w-xs rounded-xl px-4 py-3 text-sm text-white shadow-lg transition-all"></div>
+<div id="toast" class="fixed top-4 left-4 right-4 sm:left-auto sm:right-4 z-[95] hidden sm:max-w-xs rounded-xl px-4 py-3 text-sm text-white shadow-lg transition-all text-center sm:text-left"></div>
 
 <!-- ==================== TOP NAVBAR ==================== -->
 <header class="bg-blue-950 text-white sticky top-0 z-40 shadow-md">
-  <div class="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+  <div class="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-8 h-8 rounded-lg bg-amber-400 text-blue-950 font-bold flex items-center justify-center shrink-0">ร</div>
+      <div class="w-8 h-8 rounded-xl bg-amber-400 text-blue-950 font-bold flex items-center justify-center shrink-0 shadow-sm">ร</div>
       <div class="truncate">
         <div class="font-bold text-sm sm:text-base leading-tight truncate">รุ่งเรืองอพาร์ทเม้นท์</div>
         <div id="headerUserBadge" class="text-[10px] text-blue-200 truncate">กำลังเชื่อมต่อ...</div>
@@ -45,109 +62,110 @@
     <nav class="hidden md:flex items-center gap-1 bg-blue-900/70 p-1 rounded-xl text-xs">
       <button onclick="switchMainView('public')" id="nav-public" class="nav-btn px-3 py-1.5 rounded-lg font-medium">หน้าหลัก & จองห้อง</button>
       <button onclick="switchMainView('tenant')" id="nav-tenant" class="nav-btn px-3 py-1.5 rounded-lg font-medium">สำหรับผู้เช่า</button>
-      <button onclick="switchMainView('admin')" id="nav-admin" class="nav-btn px-3 py-1.5 rounded-lg font-medium">ผู้ดูแลระบบ (Admin)</button>
+      <button onclick="switchMainView('admin')" id="nav-admin" class="nav-btn hidden px-3 py-1.5 rounded-lg font-medium">ผู้ดูแลระบบ (Admin)</button>
     </nav>
 
-    <button onclick="openFullSystem()" class="bg-white/15 hover:bg-white/25 text-[11px] sm:text-xs px-2.5 py-1.5 rounded-lg border border-white/25 shrink-0">
+    <!-- แสดงเฉพาะตอนแอดมินเปิดบน LINE LIFF และจะซ่อนอัตโนมัติเมื่อเปิดระบบเต็มแล้ว -->
+    <button id="btnOpenFull" onclick="openFullSystem()" class="hidden bg-amber-400 hover:bg-amber-300 text-blue-950 font-semibold text-[11px] sm:text-xs px-3 py-1.5 rounded-lg shadow-sm shrink-0">
       เปิดระบบเต็ม ↗
     </button>
   </div>
 </header>
 
 <!-- ==================== MAIN CONTAINER ==================== -->
-<main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
+<main class="max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-6">
 
   <!-- ============================================================ -->
   <!-- VIEW 1: PUBLIC / GUEST                                       -->
   <!-- ============================================================ -->
-  <section id="view-public" class="space-y-6">
-    <!-- Hero -->
-    <div class="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg">
-      <div class="grid md:grid-cols-3 gap-6 items-center">
-        <div class="md:col-span-2 space-y-3">
-          <span class="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs px-3 py-1 rounded-full">ห้องพักรายวัน & รายเดือน พร้อมเข้าอยู่</span>
-          <h1 class="text-2xl sm:text-3xl font-bold leading-snug">รุ่งเรืองอพาร์ทเม้นท์</h1>
-          <p class="text-sm text-blue-100 leading-relaxed">หอพักสะอาด เงียบสงบ ปลอดภัย มีห้องพักทั้งหมด 24 ห้อง (2 ชั้น) ครบครันด้วยเฟอร์นิเจอร์และสิ่งอำนวยความสะดวก พร้อมที่จอดรถและ Free Wi-Fi</p>
-          <div class="flex flex-wrap gap-2 pt-1">
-            <a href="#roomMapSection" class="bg-amber-400 hover:bg-amber-300 text-blue-950 font-semibold text-sm px-4 py-2.5 rounded-xl">ดูผังห้องว่าง / จองห้อง</a>
-            <a id="btnHeroCall" href="tel:0985855772" class="bg-white/15 hover:bg-white/25 text-white text-sm px-4 py-2.5 rounded-xl border border-white/25">โทร 098-5855772</a>
-            <a id="btnHeroMap" href="https://share.google/frcICKkoc2MyrEUFU" target="_blank" class="bg-white/15 hover:bg-white/25 text-white text-sm px-4 py-2.5 rounded-xl border border-white/25">แผนที่ Google Maps</a>
+  <section id="view-public" class="space-y-4 sm:space-y-6">
+    <!-- Hero (ปรับขนาดกระชับสำหรับจอมือถือใน LINE) -->
+    <div class="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-lg">
+      <div class="grid md:grid-cols-3 gap-4 sm:gap-6 items-center">
+        <div class="md:col-span-2 space-y-2.5 sm:space-y-3">
+          <span class="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full">ห้องพักรายวัน & รายเดือน พร้อมเข้าอยู่</span>
+          <h1 class="text-xl sm:text-3xl font-bold leading-snug">รุ่งเรืองอพาร์ทเม้นท์</h1>
+          <p class="text-xs sm:text-sm text-blue-100 leading-relaxed">หอพักสะอาด เงียบสงบ ปลอดภัย 24 ห้อง (2 ชั้น) เฟอร์นิเจอร์ครบ พร้อมที่จอดรถและ Free Wi-Fi</p>
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 pt-1">
+            <a href="#roomMapSection" class="col-span-2 sm:col-span-1 text-center bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-blue-950 font-semibold text-sm px-4 py-2.5 rounded-xl transition">ดูผังห้องว่าง / จองห้อง</a>
+            <a id="btnHeroCall" href="tel:0985855772" class="text-center bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-white/25">📞 โทรติดต่อ</a>
+            <a id="btnHeroMap" href="https://share.google/frcICKkoc2MyrEUFU" target="_blank" class="text-center bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-white/25">📍 แผนที่</a>
           </div>
         </div>
-        <div class="bg-white/10 backdrop-blur rounded-2xl p-4 border border-white/15 space-y-2.5 text-sm">
-          <div class="flex justify-between border-b border-white/15 pb-2">
-            <span class="text-blue-100">ห้องรายเดือน (18 ห้อง)</span>
-            <span class="font-bold text-amber-300">3,000–3,500 ฿/เดือน</span>
+        <div class="bg-white/10 backdrop-blur rounded-2xl p-3.5 sm:p-4 border border-white/15 space-y-2 text-xs sm:text-sm">
+          <div class="flex justify-between border-b border-white/15 pb-1.5">
+            <span class="text-blue-100">รายเดือน (18 ห้อง)</span>
+            <span class="font-bold text-amber-300">3,000–3,500 ฿</span>
           </div>
-          <div class="flex justify-between border-b border-white/15 pb-2">
-            <span class="text-blue-100">ห้องรายวัน (6 ห้อง)</span>
-            <span class="font-bold text-amber-300">500 ฿/วัน (มัดจำกุญแจ 200)</span>
+          <div class="flex justify-between border-b border-white/15 pb-1.5">
+            <span class="text-blue-100">รายวัน (6 ห้อง)</span>
+            <span class="font-bold text-amber-300">500 ฿/วัน</span>
           </div>
-          <div class="flex justify-between text-xs text-blue-100">
-            <span>ค่าไฟ <b id="pubElecRate">8</b> ฿/หน่วย | ค่าน้ำ <b id="pubWaterRate">25</b> ฿/หน่วย</span>
+          <div class="flex justify-between text-[11px] sm:text-xs text-blue-100">
+            <span>ค่าไฟ <b id="pubElecRate">8</b> ฿/น. | ค่าน้ำ <b id="pubWaterRate">25</b> ฿/น.</span>
+            <span class="text-blue-200">เช็คอิน 12.00 น.</span>
           </div>
-          <div class="text-[11px] text-blue-200">เช็คอิน 12.00 น. / เช็คเอาท์ 12.00 น.</div>
         </div>
+      </div>
+    </div>
+
+    <!-- Room Map 24 Rooms (ย้ายขึ้นมาให้ลูกบ้านบนมือถือเห็นเร็วขึ้น) -->
+    <div id="roomMapSection" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h2 class="font-bold text-base sm:text-lg text-slate-800">ผังห้องพัก 24 ห้อง (เรียลไทม์)</h2>
+          <p class="text-xs text-slate-500">แตะห้องสีเขียว ("ว่าง") เพื่อส่งคำขอจองออนไลน์</p>
+        </div>
+        <div class="flex flex-wrap gap-2.5 text-[11px]">
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></i> ว่าง</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></i> จองแล้ว</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></i> มีผู้เช่า</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></i> ปรับปรุง</span>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-2">ชั้น 1 — รายวัน (101–106) & รายเดือน (107–112)</h3>
+        <div id="publicFloor1" class="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5"></div>
+      </div>
+      <div>
+        <h3 class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-2">ชั้น 2 — รายเดือน (201–212)</h3>
+        <div id="publicFloor2" class="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5"></div>
       </div>
     </div>
 
     <!-- Amenities -->
-    <div class="grid md:grid-cols-2 gap-4">
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-        <h2 class="font-bold text-slate-800 mb-3">สิ่งอำนวยความสะดวกภายในห้อง (ทุกห้อง)</h2>
-        <div class="flex flex-wrap gap-2 text-xs">
-          <span class="px-3 py-1.5 bg-blue-50 text-blue-800 rounded-lg">เตียงนอน 5 ฟุต + ที่นอน</span>
-          <span class="px-3 py-1.5 bg-blue-50 text-blue-800 rounded-lg">เครื่องปรับอากาศ (แอร์)</span>
-          <span class="px-3 py-1.5 bg-blue-50 text-blue-800 rounded-lg">ตู้เย็น</span>
-          <span class="px-3 py-1.5 bg-blue-50 text-blue-800 rounded-lg">ทีวี</span>
-          <span class="px-3 py-1.5 bg-blue-50 text-blue-800 rounded-lg">พัดลมติดผนัง</span>
-          <span class="px-3 py-1.5 bg-blue-50 text-blue-800 rounded-lg">เครื่องทำน้ำอุ่น</span>
-          <span class="px-3 py-1.5 bg-blue-50 text-blue-800 rounded-lg">Free Wi-Fi</span>
+    <div class="grid md:grid-cols-2 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+        <h2 class="font-bold text-sm sm:text-base text-slate-800 mb-2.5">สิ่งอำนวยความสะดวกภายในห้อง</h2>
+        <div class="flex flex-wrap gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
+          <span class="px-2.5 py-1.5 bg-blue-50 text-blue-800 rounded-lg">เตียง 5 ฟุต + ที่นอน</span>
+          <span class="px-2.5 py-1.5 bg-blue-50 text-blue-800 rounded-lg">แอร์</span>
+          <span class="px-2.5 py-1.5 bg-blue-50 text-blue-800 rounded-lg">ตู้เย็น</span>
+          <span class="px-2.5 py-1.5 bg-blue-50 text-blue-800 rounded-lg">ทีวี</span>
+          <span class="px-2.5 py-1.5 bg-blue-50 text-blue-800 rounded-lg">พัดลมติดผนัง</span>
+          <span class="px-2.5 py-1.5 bg-blue-50 text-blue-800 rounded-lg">เครื่องทำน้ำอุ่น</span>
+          <span class="px-2.5 py-1.5 bg-blue-50 text-blue-800 rounded-lg">Free Wi-Fi</span>
         </div>
       </div>
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-        <h2 class="font-bold text-slate-800 mb-3">สิ่งอำนวยความสะดวกส่วนกลาง & ติดต่อหอพัก</h2>
-        <div class="flex flex-wrap gap-2 text-xs mb-3">
-          <span class="px-3 py-1.5 bg-emerald-50 text-emerald-800 rounded-lg">ที่จอดรถกว้างขวาง</span>
-          <span class="px-3 py-1.5 bg-emerald-50 text-emerald-800 rounded-lg">เครื่องซักผ้าหยอดเหรียญ</span>
-          <span class="px-3 py-1.5 bg-emerald-50 text-emerald-800 rounded-lg">ตู้กดน้ำดื่มหยอดเหรียญ</span>
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+        <h2 class="font-bold text-sm sm:text-base text-slate-800 mb-2.5">ส่วนกลาง & ติดต่อหอพัก</h2>
+        <div class="flex flex-wrap gap-1.5 sm:gap-2 text-[11px] sm:text-xs mb-3">
+          <span class="px-2.5 py-1.5 bg-emerald-50 text-emerald-800 rounded-lg">ที่จอดรถกว้างขวาง</span>
+          <span class="px-2.5 py-1.5 bg-emerald-50 text-emerald-800 rounded-lg">เครื่องซักผ้าหยอดเหรียญ</span>
+          <span class="px-2.5 py-1.5 bg-emerald-50 text-emerald-800 rounded-lg">ตู้กดน้ำดื่มหยอดเหรียญ</span>
         </div>
-        <div class="flex flex-wrap gap-2 text-xs pt-2 border-t border-slate-100">
-          <a id="pubLineOaBtn" href="#" target="_blank" class="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium">แชทผ่าน LINE OA</a>
-          <a href="tel:0985855772" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-medium">โทร 098-5855772</a>
-          <a id="pubMapBtn" href="https://share.google/frcICKkoc2MyrEUFU" target="_blank" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg font-medium">นำทางไปหอพัก</a>
+        <div class="grid grid-cols-3 sm:flex gap-2 text-xs pt-2.5 border-t border-slate-100">
+          <a id="pubLineOaBtn" href="#" target="_blank" class="text-center px-2.5 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium">LINE OA</a>
+          <a href="tel:0985855772" class="text-center px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl font-medium">โทรหอพัก</a>
+          <a id="pubMapBtn" href="https://share.google/frcICKkoc2MyrEUFU" target="_blank" class="text-center px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl font-medium">นำทาง</a>
         </div>
-      </div>
-    </div>
-
-    <!-- Room Map 24 Rooms -->
-    <div id="roomMapSection" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-      <div class="flex flex-wrap justify-between items-center gap-2">
-        <div>
-          <h2 class="font-bold text-lg text-slate-800">ผังห้องพัก 24 ห้อง (สถานะเรียลไทม์)</h2>
-          <p class="text-xs text-slate-500">แตะที่ห้องสีเขียว ("ว่าง") เพื่อส่งคำขอจองห้องออนไลน์ได้ทันที</p>
-        </div>
-        <div class="flex flex-wrap gap-2 text-[11px]">
-          <span class="flex items-center gap-1"><i class="w-3 h-3 rounded bg-emerald-500 inline-block"></i> ว่าง</span>
-          <span class="flex items-center gap-1"><i class="w-3 h-3 rounded bg-amber-400 inline-block"></i> จองแล้ว</span>
-          <span class="flex items-center gap-1"><i class="w-3 h-3 rounded bg-rose-400 inline-block"></i> มีผู้เช่า</span>
-          <span class="flex items-center gap-1"><i class="w-3 h-3 rounded bg-slate-400 inline-block"></i> ปิดปรับปรุง</span>
-        </div>
-      </div>
-
-      <div>
-        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">ชั้น 1 — รายวัน (101–106) & รายเดือน (107–112)</h3>
-        <div id="publicFloor1" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5"></div>
-      </div>
-      <div>
-        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">ชั้น 2 — รายเดือน (201–212)</h3>
-        <div id="publicFloor2" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5"></div>
       </div>
     </div>
 
     <!-- Public News -->
-    <div id="publicNewsCard" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hidden">
-      <h2 class="font-bold text-slate-800 mb-3">ประกาศจากรุ่งเรืองอพาร์ทเม้นท์</h2>
+    <div id="publicNewsCard" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm hidden">
+      <h2 class="font-bold text-sm sm:text-base text-slate-800 mb-3">ประกาศจากรุ่งเรืองอพาร์ทเม้นท์</h2>
       <div id="publicNewsList" class="space-y-2.5"></div>
     </div>
   </section>
@@ -155,84 +173,84 @@
   <!-- ============================================================ -->
   <!-- VIEW 2: TENANT PORTAL                                        -->
   <!-- ============================================================ -->
-  <section id="view-tenant" class="hidden space-y-5">
+  <section id="view-tenant" class="hidden space-y-4 sm:space-y-5">
     <!-- Bind Account Card -->
-    <div id="tenantBindBox" class="max-w-md mx-auto bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+    <div id="tenantBindBox" class="max-w-md mx-auto bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
       <div class="text-center">
         <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-800 font-bold text-xl flex items-center justify-center mx-auto mb-2">🔑</div>
         <h2 class="font-bold text-lg">ผูกบัญชีผู้เช่ากับ LINE</h2>
-        <p class="text-xs text-slate-500 mt-1">กรอกเลขห้องและเบอร์โทรศัพท์ที่ลงทะเบียนไว้กับหอพัก เพื่อเข้าดูบิลและแจ้งซ่อมได้ทันทีโดยไม่ต้องกรอกรหัสผ่านซ้ำ</p>
+        <p class="text-xs text-slate-500 mt-1">กรอกเลขห้องและเบอร์โทรศัพท์ที่ลงทะเบียนไว้กับหอพัก เพื่อดูบิล แนบสลิป และแจ้งซ่อมได้ทันที</p>
       </div>
       <form onsubmit="submitBindTenant(event)" class="space-y-3">
         <div>
           <label class="text-xs font-medium text-slate-600">เลขห้องพัก</label>
-          <input id="bindRoomId" required placeholder="เช่น 107 หรือ 201" class="w-full mt-1 px-3.5 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          <input id="bindRoomId" required inputmode="numeric" placeholder="เช่น 107 หรือ 201" class="w-full mt-1 px-3.5 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
         </div>
         <div>
           <label class="text-xs font-medium text-slate-600">เบอร์โทรศัพท์</label>
-          <input id="bindPhone" required type="tel" placeholder="เช่น 0812345678" class="w-full mt-1 px-3.5 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          <input id="bindPhone" required type="tel" placeholder="เช่น 081-234-5678" class="w-full mt-1 px-3.5 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
         </div>
-        <button type="submit" class="w-full bg-blue-800 hover:bg-blue-900 text-white font-semibold py-2.5 rounded-xl text-sm">ยืนยันผูกบัญชีผู้เช่า</button>
+        <button type="submit" class="w-full bg-blue-800 hover:bg-blue-900 active:scale-[0.99] text-white font-semibold py-3 rounded-xl text-sm transition">ยืนยันผูกบัญชีผู้เช่า</button>
       </form>
     </div>
 
     <!-- Logged-in Tenant Content -->
-    <div id="tenantPortalBox" class="hidden space-y-5">
+    <div id="tenantPortalBox" class="hidden space-y-4">
       <!-- Tenant Summary Header -->
-      <div class="bg-gradient-to-r from-blue-900 to-indigo-800 text-white rounded-2xl p-5 shadow">
-        <div class="flex flex-wrap justify-between items-center gap-3">
+      <div class="bg-gradient-to-r from-blue-900 to-indigo-800 text-white rounded-2xl p-4 sm:p-5 shadow">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
           <div>
-            <div class="text-xs text-blue-200">แดชบอร์ดผู้เช่า</div>
-            <h2 class="text-2xl font-bold">ห้อง <span id="tnRoomId">-</span> — <span id="tnFullName">-</span></h2>
-            <div class="text-xs text-blue-100 mt-1">สัญญาเช่า: <span id="tnContract">-</span></div>
+            <div class="text-[11px] text-blue-200">แดชบอร์ดผู้เช่า</div>
+            <h2 class="text-xl sm:text-2xl font-bold leading-tight">ห้อง <span id="tnRoomId">-</span> — <span id="tnFullName">-</span></h2>
+            <div class="text-[11px] sm:text-xs text-blue-100 mt-1">สัญญาเช่า: <span id="tnContract">-</span></div>
           </div>
-          <div class="bg-white/15 rounded-xl px-4 py-3 text-right">
-            <div class="text-[11px] text-blue-100">ยอดค้างชำระปัจจุบัน</div>
-            <div id="tnUnpaidTotal" class="text-2xl font-bold text-amber-300">0 ฿</div>
+          <div class="bg-white/15 rounded-xl px-4 py-2.5 flex sm:block justify-between items-center sm:text-right">
+            <div class="text-xs text-blue-100">ยอดค้างชำระปัจจุบัน</div>
+            <div id="tnUnpaidTotal" class="text-xl sm:text-2xl font-bold text-amber-300">0 ฿</div>
           </div>
         </div>
       </div>
 
-      <!-- Tenant Sub-tabs -->
-      <div class="flex gap-2 overflow-x-auto no-scrollbar">
-        <button onclick="switchTenantTab('billing')" id="tntab-billing" class="tntab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-blue-800 text-white shrink-0">บิล & ชำระเงิน</button>
-        <button onclick="switchTenantTab('maintenance')" id="tntab-maintenance" class="tntab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-white border text-slate-600 shrink-0">แจ้งซ่อม</button>
-        <button onclick="switchTenantTab('contract')" id="tntab-contract" class="tntab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-white border text-slate-600 shrink-0">ประกาศ & แจ้งย้ายออก</button>
+      <!-- Tenant Sub-tabs (Segmented Control เต็มจอบนมือถือ) -->
+      <div class="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
+        <button onclick="switchTenantTab('billing')" id="tntab-billing" class="tntab-btn py-2 px-2 rounded-xl text-xs font-semibold bg-blue-800 text-white">บิล & ชำระเงิน</button>
+        <button onclick="switchTenantTab('maintenance')" id="tntab-maintenance" class="tntab-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600">แจ้งซ่อม</button>
+        <button onclick="switchTenantTab('contract')" id="tntab-contract" class="tntab-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600">ประกาศ/ย้ายออก</button>
       </div>
 
       <!-- Tenant Billing -->
       <div id="tnsec-billing" class="space-y-3">
-        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-900">
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 text-xs text-blue-900">
           <div class="font-bold mb-1">ช่องทางโอนเงินค่าเช่า</div>
-          <div id="tnBankInfo">-</div>
-          <div id="tnQrBox" class="hidden mt-3 bg-white border border-blue-100 rounded-xl p-3 text-center max-w-[240px]">
+          <div id="tnBankInfo" class="leading-relaxed">-</div>
+          <div id="tnQrBox" class="hidden mt-3 bg-white border border-blue-100 rounded-xl p-3 text-center max-w-[240px] mx-auto sm:mx-0">
             <img id="tnQrImg" src="" alt="QR Code รับโอนเงิน" class="w-44 h-44 object-contain mx-auto rounded-lg border">
-            <a id="tnQrLink" href="#" target="_blank" class="inline-block mt-1.5 text-[11px] text-blue-700 underline">เปิดดู / บันทึกรูป QR Code</a>
+            <a id="tnQrLink" href="#" target="_blank" class="inline-block mt-2 px-3 py-1 bg-blue-50 rounded-lg text-[11px] font-medium text-blue-700">เปิดดู / บันทึกรูป QR Code</a>
           </div>
-          <div class="text-[11px] text-blue-700 mt-2">* หลังโอนเงินแล้วให้กด "แนบสลิป" และรอแอดมินอนุมัติเพื่อปลดล็อกปุ่มดาวน์โหลดใบเสร็จรับเงิน</div>
+          <div class="text-[11px] text-blue-700 mt-2">* หลังโอนเงินแล้วให้กด "แนบสลิป" และรอแอดมินอนุมัติเพื่อปลดล็อกใบเสร็จรับเงิน</div>
         </div>
         <div id="tnInvoiceList" class="space-y-3"></div>
       </div>
 
       <!-- Tenant Maintenance -->
       <div id="tnsec-maintenance" class="hidden grid md:grid-cols-2 gap-4">
-        <form onsubmit="submitMaintenance(event)" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+        <form onsubmit="submitMaintenance(event)" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
           <h3 class="font-bold text-slate-800">ส่งคำร้องแจ้งซ่อม</h3>
           <div>
             <label class="text-xs text-slate-600">หัวข้อปัญหา</label>
-            <input id="mtTitle" required placeholder="เช่น แอร์ไม่เย็น, ก๊อกน้ำรั่ว, หลอดไฟเสีย" class="w-full mt-1 px-3 py-2 border rounded-xl text-sm">
+            <input id="mtTitle" required placeholder="เช่น แอร์ไม่เย็น, ก๊อกน้ำรั่ว, หลอดไฟเสีย" class="w-full mt-1 px-3 py-2.5 border rounded-xl text-sm">
           </div>
           <div>
             <label class="text-xs text-slate-600">รายละเอียดเพิ่มเติม / ช่วงเวลาที่สะดวก</label>
-            <textarea id="mtDesc" rows="3" required placeholder="อธิบายอาการและวันที่สะดวกให้ช่างเข้าซ่อม" class="w-full mt-1 px-3 py-2 border rounded-xl text-sm"></textarea>
+            <textarea id="mtDesc" rows="3" required placeholder="อธิบายอาการและวันที่สะดวกให้ช่างเข้าซ่อม" class="w-full mt-1 px-3 py-2.5 border rounded-xl text-sm"></textarea>
           </div>
           <div>
             <label class="text-xs text-slate-600">แนบรูปภาพจุดที่ชำรุด (ถ้ามี)</label>
             <input id="mtPhoto" type="file" accept="image/*" class="w-full mt-1 text-xs">
           </div>
-          <button type="submit" class="w-full bg-blue-800 hover:bg-blue-900 text-white py-2.5 rounded-xl text-sm font-semibold">ส่งเรื่องแจ้งซ่อม</button>
+          <button type="submit" class="w-full bg-blue-800 hover:bg-blue-900 text-white py-3 rounded-xl text-sm font-semibold">ส่งเรื่องแจ้งซ่อม</button>
         </form>
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
           <h3 class="font-bold text-slate-800 mb-3">ประวัติการแจ้งซ่อมของห้อง</h3>
           <div id="tnMtList" class="space-y-2.5"></div>
         </div>
@@ -240,19 +258,19 @@
 
       <!-- Tenant News & Move-out -->
       <div id="tnsec-contract" class="hidden grid md:grid-cols-2 gap-4">
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
           <h3 class="font-bold text-slate-800">แจ้งย้ายออกล่วงหน้า (อย่างน้อย 30 วัน)</h3>
           <p class="text-xs text-slate-500">ระบบจะส่งแจ้งเตือนไปยังเจ้าของหอพักเพื่อนัดตรวจสภาพห้อง จดมิเตอร์วันออก และสรุปยอดคืนเงินประกัน</p>
           <div id="tnMoveOutStatus" class="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-lg hidden"></div>
           <form onsubmit="submitMoveOut(event)" class="space-y-3">
             <div>
               <label class="text-xs text-slate-600">วันที่ต้องการย้ายออก</label>
-              <input id="moveOutDate" type="date" required class="w-full mt-1 px-3 py-2 border rounded-xl text-sm">
+              <input id="moveOutDate" type="date" required class="w-full mt-1 px-3 py-2.5 border rounded-xl text-sm">
             </div>
-            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl text-sm font-semibold">ส่งคำร้องแจ้งย้ายออก</button>
+            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-3 rounded-xl text-sm font-semibold">ส่งคำร้องแจ้งย้ายออก</button>
           </form>
         </div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
           <h3 class="font-bold text-slate-800 mb-3">ข่าวสารและประกาศหอพัก</h3>
           <div id="tnNewsList" class="space-y-2.5"></div>
         </div>
@@ -265,7 +283,7 @@
   <!-- ============================================================ -->
   <section id="view-admin" class="hidden space-y-4">
     <!-- Admin Sub-Navigation -->
-    <div class="bg-white rounded-2xl p-2 border border-slate-200 shadow-sm flex gap-1.5 overflow-x-auto no-scrollbar">
+    <div class="bg-white rounded-2xl p-2 border border-slate-200 shadow-sm flex items-center gap-1.5 overflow-x-auto no-scrollbar">
       <button onclick="switchAdminTab('overview')" id="adtab-overview" class="adtab-btn px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0">📊 ภาพรวม & การจอง</button>
       <button onclick="switchAdminTab('meters')" id="adtab-meters" class="adtab-btn px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0">⚡ จดมิเตอร์ & ออกบิล</button>
       <button onclick="switchAdminTab('payments')" id="adtab-payments" class="adtab-btn px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0">💳 ตรวจสลิป</button>
@@ -273,6 +291,7 @@
       <button onclick="switchAdminTab('maintenance')" id="adtab-maintenance" class="adtab-btn px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0">🔧 งานซ่อม</button>
       <button onclick="switchAdminTab('accounting')" id="adtab-accounting" class="adtab-btn px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0">💰 บัญชีรายรับ-จ่าย</button>
       <button onclick="switchAdminTab('settings')" id="adtab-settings" class="adtab-btn px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0">⚙️ ตั้งค่าระบบ</button>
+      <button id="adminLogoutBtn" onclick="logoutAdminPin()" class="hidden ml-auto px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 shrink-0">🔒 ล็อกหน้าแอดมิน</button>
     </div>
 
     <!-- 3.1 ADMIN OVERVIEW & BOOKINGS -->
@@ -309,7 +328,7 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl p-5 border shadow-sm">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border shadow-sm">
         <h3 class="font-bold text-slate-800 mb-3">รายการจองห้องออนไลน์ล่าสุด</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left">
@@ -332,7 +351,6 @@
 
     <!-- 3.2 ADMIN 4-ZONE METER GRID & BATCH BILLING -->
     <div id="adsec-meters" class="hidden space-y-4">
-      <!-- ZONE 1: Top Control & KPI Bar -->
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-4">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div class="flex flex-wrap items-end gap-3">
@@ -351,7 +369,6 @@
           </div>
         </div>
 
-        <!-- Progress Summary Cards -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
           <div class="bg-slate-50 rounded-xl p-3 border">
             <div class="text-slate-500">ห้องรายเดือนทั้งหมด</div>
@@ -371,7 +388,6 @@
           </div>
         </div>
 
-        <!-- Filters -->
         <div class="flex flex-wrap gap-2 items-center pt-1">
           <select id="mFilterFloor" onchange="renderMeterGrid()" class="px-3 py-1.5 border rounded-xl text-xs bg-white">
             <option value="all">ทุกชั้น</option>
@@ -385,11 +401,10 @@
             <option value="billed">ออกบิลแล้ว</option>
           </select>
           <input id="mSearchRoom" oninput="renderMeterGrid()" placeholder="ค้นหาเลขห้อง / ชื่อผู้เช่า..." class="px-3 py-1.5 border rounded-xl text-xs w-48">
-          <span class="text-[11px] text-slate-400 ml-auto">💡 กด <b>Enter</b> เลื่อนลงแถวถัดไป | กด <b>Tab</b> ข้ามจากน้ำ → ไฟ</span>
+          <span class="text-[11px] text-slate-400 ml-auto hidden sm:inline">💡 กด <b>Enter</b> เลื่อนลงแถวถัดไป | กด <b>Tab</b> ข้ามจากน้ำ → ไฟ</span>
         </div>
       </div>
 
-      <!-- ZONE 2 & 3: Spreadsheet-Style Meter Grid + Inline Validation Alerts -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left border-collapse">
@@ -413,7 +428,7 @@
     </div>
 
     <!-- 3.3 ADMIN PAYMENT VERIFICATION -->
-    <div id="adsec-payments" class="hidden bg-white rounded-2xl p-5 border shadow-sm">
+    <div id="adsec-payments" class="hidden bg-white rounded-2xl p-4 sm:p-5 border shadow-sm">
       <h2 class="font-bold text-lg mb-3">ตรวจสอบสลิปการโอนเงิน & ออกใบเสร็จรับเงิน</h2>
       <div class="overflow-x-auto">
         <table class="w-full text-xs text-left">
@@ -457,14 +472,14 @@
     </div>
 
     <!-- 3.5 ADMIN MAINTENANCE -->
-    <div id="adsec-maintenance" class="hidden bg-white rounded-2xl p-5 border shadow-sm">
+    <div id="adsec-maintenance" class="hidden bg-white rounded-2xl p-4 sm:p-5 border shadow-sm">
       <h2 class="font-bold text-lg mb-3">จัดการคำร้องแจ้งซ่อม</h2>
       <div id="adminMtList" class="space-y-3"></div>
     </div>
 
     <!-- 3.6 ADMIN ACCOUNTING -->
     <div id="adsec-accounting" class="hidden grid lg:grid-cols-3 gap-4">
-      <form onsubmit="submitExpense(event)" class="bg-white rounded-2xl p-5 border shadow-sm space-y-3 h-fit">
+      <form onsubmit="submitExpense(event)" class="bg-white rounded-2xl p-4 sm:p-5 border shadow-sm space-y-3 h-fit">
         <h3 class="font-bold text-slate-800">บันทึกรายจ่ายหอพัก</h3>
         <div>
           <label class="text-xs text-slate-600">รอบเดือนบัญชี</label>
@@ -485,8 +500,8 @@
         <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl text-sm font-semibold">+ บันทึกรายจ่าย</button>
       </form>
 
-      <div class="lg:col-span-2 bg-white rounded-2xl p-5 border shadow-sm space-y-3">
-        <div class="flex justify-between items-center">
+      <div class="lg:col-span-2 bg-white rounded-2xl p-4 sm:p-5 border shadow-sm space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
           <h3 class="font-bold text-slate-800">รายการรายจ่ายประจำเดือน</h3>
           <span id="accSummaryBadge" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full"></span>
         </div>
@@ -508,7 +523,7 @@
     </div>
 
     <!-- 3.7 ADMIN SETTINGS -->
-    <div id="adsec-settings" class="hidden bg-white rounded-2xl p-5 border shadow-sm max-w-3xl">
+    <div id="adsec-settings" class="hidden bg-white rounded-2xl p-4 sm:p-5 border shadow-sm max-w-3xl">
       <h2 class="font-bold text-lg mb-4">ตั้งค่าอัตราค่าบริการและระบบหอพัก</h2>
       <form onsubmit="submitSettings(event)" class="grid sm:grid-cols-2 gap-4 text-xs">
         <div>
@@ -564,6 +579,10 @@
           <label class="font-semibold text-slate-600">หมวดหมู่รายจ่าย (คั่นด้วยจุลภาค ,)</label>
           <input id="set_EXPENSE_CATEGORIES" class="w-full mt-1 px-3 py-2 border rounded-xl">
         </div>
+        <div class="sm:col-span-2 bg-amber-50 p-3.5 rounded-xl border border-amber-200 space-y-1.5">
+          <label class="font-semibold text-amber-900 block">🔐 เปลี่ยนรหัส PIN แอดมิน (สำหรับเข้าใช้งานบนคอมพิวเตอร์)</label>
+          <input id="set_ADMIN_PIN" type="password" inputmode="numeric" autocomplete="new-password" placeholder="พิมพ์รหัสใหม่ 4–8 หลัก (เว้นว่างหากไม่ต้องการเปลี่ยน — ค่าเริ่มต้น 123456)" class="w-full px-3 py-2 border border-amber-300 rounded-xl bg-white">
+        </div>
         <div class="sm:col-span-2 pt-2">
           <button type="submit" class="px-6 py-2.5 bg-blue-800 hover:bg-blue-900 text-white rounded-xl font-semibold text-sm">บันทึกการตั้งค่าทั้งหมด</button>
         </div>
@@ -573,18 +592,42 @@
 </main>
 
 <!-- ==================== MOBILE BOTTOM NAV ==================== -->
-<nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 grid grid-cols-3 text-[11px] font-medium">
-  <button onclick="switchMainView('public')" id="mnav-public" class="py-2.5 flex flex-col items-center gap-0.5 text-blue-800"><span>🏠</span><span>หน้าหลัก</span></button>
-  <button onclick="switchMainView('tenant')" id="mnav-tenant" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500"><span>👤</span><span>ผู้เช่า</span></button>
-  <button onclick="switchMainView('admin')" id="mnav-admin" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500"><span>⚙️</span><span>แอดมิน</span></button>
+<nav id="mobileBottomNav" class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-40 grid grid-cols-2 text-[11px] font-medium safe-bottom-nav shadow-[0_-4px_12px_rgba(15,23,42,0.06)]">
+  <button onclick="switchMainView('public')" id="mnav-public" class="py-2.5 flex flex-col items-center gap-0.5 text-blue-800">
+    <span class="text-base leading-none">🏠</span><span>หน้าหลัก</span>
+  </button>
+  <button onclick="switchMainView('tenant')" id="mnav-tenant" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+    <span class="text-base leading-none">👤</span><span>ผู้เช่า</span>
+  </button>
+  <button onclick="switchMainView('admin')" id="mnav-admin" class="hidden py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+    <span class="text-base leading-none">⚙️</span><span>แอดมิน</span>
+  </button>
 </nav>
 
+<!-- ==================== MODAL: ADMIN PIN LOGIN ==================== -->
+<div id="adminPinModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-[2px] z-[80] hidden items-end sm:items-center justify-center sm:p-4">
+  <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 safe-bottom-nav">
+    <div class="flex justify-between items-center border-b pb-3">
+      <div class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-900 flex items-center justify-center">🔐</span>
+        <h3 class="font-bold text-base text-slate-800">ยืนยันสิทธิ์ผู้ดูแลระบบ</h3>
+      </div>
+      <button onclick="closeModal('adminPinModal')" class="text-slate-400 hover:text-slate-600 text-lg p-1">✕</button>
+    </div>
+    <p class="text-xs text-slate-500 leading-relaxed">กรอกรหัส PIN แอดมินเพื่อเข้าสู่ระบบจัดการหอพักบนคอมพิวเตอร์</p>
+    <form onsubmit="submitAdminPin(event)" class="space-y-3">
+      <input id="adminPinInput" type="password" inputmode="numeric" required placeholder="กรอกรหัส PIN แอดมิน" class="w-full px-4 py-3 border border-slate-300 rounded-xl text-center tracking-[0.3em] font-bold text-lg focus:ring-2 focus:ring-blue-600 outline-none">
+      <button type="submit" class="w-full bg-blue-900 hover:bg-blue-950 text-white py-3 rounded-xl font-semibold text-sm">ปลดล็อกเข้าสู่หน้าแอดมิน</button>
+    </form>
+  </div>
+</div>
+
 <!-- ==================== MODAL: ONLINE BOOKING ==================== -->
-<div id="bookingModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
-  <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-3">
-    <div class="flex justify-between items-center border-b pb-2">
+<div id="bookingModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center sm:p-4">
+  <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-3 safe-bottom-nav">
+    <div class="flex justify-between items-center border-b pb-2.5">
       <h3 class="font-bold text-base">จองห้องพักออนไลน์ — ห้อง <span id="bkRoomTitle"></span></h3>
-      <button onclick="closeModal('bookingModal')" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+      <button onclick="closeModal('bookingModal')" class="text-slate-400 hover:text-slate-600 text-lg p-1">✕</button>
     </div>
     <form onsubmit="submitBooking(event)" class="space-y-3 text-xs">
       <input type="hidden" id="bkRoomId">
@@ -598,37 +641,37 @@
       </div>
       <div>
         <label class="font-medium">ชื่อ-นามสกุล ผู้จอง</label>
-        <input id="bkGuestName" required class="w-full mt-1 px-3 py-2 border rounded-xl">
+        <input id="bkGuestName" required class="w-full mt-1 px-3 py-2.5 border rounded-xl">
       </div>
       <div>
         <label class="font-medium">เบอร์โทรติดต่อ</label>
-        <input id="bkPhone" type="tel" required class="w-full mt-1 px-3 py-2 border rounded-xl">
+        <input id="bkPhone" type="tel" required class="w-full mt-1 px-3 py-2.5 border rounded-xl">
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="font-medium">วันที่เข้าพัก</label>
-          <input id="bkCheckIn" type="date" required class="w-full mt-1 px-3 py-2 border rounded-xl">
+          <input id="bkCheckIn" type="date" required class="w-full mt-1 px-2.5 py-2.5 border rounded-xl">
         </div>
         <div>
-          <label class="font-medium">วันที่ออก (เฉพาะรายวัน)</label>
-          <input id="bkCheckOut" type="date" class="w-full mt-1 px-3 py-2 border rounded-xl">
+          <label class="font-medium">วันที่ออก (รายวัน)</label>
+          <input id="bkCheckOut" type="date" class="w-full mt-1 px-2.5 py-2.5 border rounded-xl">
         </div>
       </div>
       <div>
         <label class="font-medium">แนบสลิปมัดจำ (แนบตอนนี้หรือหลังแอดมินยืนยันก็ได้)</label>
         <input id="bkSlipFile" type="file" accept="image/*" class="w-full mt-1">
       </div>
-      <button type="submit" class="w-full bg-blue-800 hover:bg-blue-900 text-white py-2.5 rounded-xl font-semibold text-sm">ส่งคำขอจองห้อง (แจ้งแอดมินทันที)</button>
+      <button type="submit" class="w-full bg-blue-800 hover:bg-blue-900 text-white py-3 rounded-xl font-semibold text-sm">ส่งคำขอจองห้อง (แจ้งแอดมินทันที)</button>
     </form>
   </div>
 </div>
 
 <!-- ==================== MODAL: UPLOAD SLIP (TENANT) ==================== -->
-<div id="slipModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
-  <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
-    <div class="flex justify-between items-center border-b pb-2">
-      <h3 class="font-bold">แนบสลิปโอนเงิน</h3>
-      <button onclick="closeModal('slipModal')" class="text-slate-400 text-lg">✕</button>
+<div id="slipModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center sm:p-4">
+  <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-3 safe-bottom-nav">
+    <div class="flex justify-between items-center border-b pb-2.5">
+      <h3 class="font-bold text-base">แนบสลิปโอนเงิน</h3>
+      <button onclick="closeModal('slipModal')" class="text-slate-400 text-lg p-1">✕</button>
     </div>
     <form onsubmit="submitPaymentSlip(event)" class="space-y-3 text-xs">
       <input type="hidden" id="spInvoiceId">
@@ -646,17 +689,17 @@
         <label class="font-medium">เลือกรูปสลิปการโอนเงิน</label>
         <input id="spFile" type="file" accept="image/*" required class="w-full mt-1">
       </div>
-      <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-semibold text-sm">ส่งสลิปให้แอดมินตรวจสอบ</button>
+      <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-semibold text-sm">ส่งสลิปให้แอดมินตรวจสอบ</button>
     </form>
   </div>
 </div>
 
 <!-- ==================== MODAL: NEW TENANT (CHECK-IN) ==================== -->
-<div id="newTenantModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
-  <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-3">
-    <div class="flex justify-between items-center border-b pb-2">
+<div id="newTenantModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center sm:p-4">
+  <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-3 safe-bottom-nav">
+    <div class="flex justify-between items-center border-b pb-2.5">
       <h3 class="font-bold">บันทึกผู้เช่าเข้าพักใหม่ & ทำสัญญา</h3>
-      <button onclick="closeModal('newTenantModal')" class="text-slate-400 text-lg">✕</button>
+      <button onclick="closeModal('newTenantModal')" class="text-slate-400 text-lg p-1">✕</button>
     </div>
     <form onsubmit="submitNewTenant(event)" class="grid grid-cols-2 gap-3 text-xs">
       <div>
@@ -669,7 +712,7 @@
       </div>
       <div>
         <label class="font-medium">เบอร์โทรศัพท์</label>
-        <input id="ntPhone" required class="w-full mt-1 px-3 py-2 border rounded-xl">
+        <input id="ntPhone" required placeholder="081-234-5678" class="w-full mt-1 px-3 py-2 border rounded-xl">
       </div>
       <div>
         <label class="font-medium">เงินประกันที่รับไว้ (฿)</label>
@@ -696,31 +739,31 @@
         <input id="ntIdCard" type="file" accept="image/*" class="w-full mt-1">
       </div>
       <div class="col-span-2 pt-1">
-        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-semibold text-sm">บันทึกสัญญา & เปลี่ยนสถานะห้องเป็น "มีผู้เช่า"</button>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-semibold text-sm">บันทึกสัญญา & เปลี่ยนสถานะห้องเป็น "มีผู้เช่า"</button>
       </div>
     </form>
   </div>
 </div>
 
-<!-- ==================== MODAL: ROLLOVER CONFIRMATION (ZONE 3) ==================== -->
-<div id="rolloverModal" class="fixed inset-0 bg-slate-900/60 z-[60] hidden items-center justify-center p-4">
-  <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3">
+<!-- ==================== MODAL: ROLLOVER CONFIRMATION ==================== -->
+<div id="rolloverModal" class="fixed inset-0 bg-slate-900/60 z-[60] hidden items-end sm:items-center justify-center sm:p-4">
+  <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3 safe-bottom-nav">
     <h3 class="font-bold text-rose-600 text-base">⚠️ พบเลขมิเตอร์น้อยกว่าเดือนก่อน</h3>
     <p id="rolloverDesc" class="text-xs text-slate-600 leading-relaxed"></p>
     <div class="flex flex-col gap-2 pt-1">
-      <button onclick="confirmRolloverAction(true)" class="w-full bg-amber-500 hover:bg-amber-600 text-white py-2 rounded-xl text-xs font-semibold">ยืนยันว่ามิเตอร์หมุนครบรอบ (ใช้สูตร Rollover)</button>
-      <button onclick="confirmRolloverAction(false)" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 py-2 rounded-xl text-xs font-semibold">กรอกตัวเลขผิด (กลับไปแก้ไขเลข)</button>
+      <button onclick="confirmRolloverAction(true)" class="w-full bg-amber-500 hover:bg-amber-600 text-white py-2.5 rounded-xl text-xs font-semibold">ยืนยันว่ามิเตอร์หมุนครบรอบ (ใช้สูตร Rollover)</button>
+      <button onclick="confirmRolloverAction(false)" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-semibold">กรอกตัวเลขผิด (กลับไปแก้ไขเลข)</button>
     </div>
   </div>
 </div>
 
 <!-- ==================== ZONE 4: INVOICE PREVIEW DRAWER ==================== -->
 <div id="invoiceDrawer" class="fixed inset-0 bg-slate-900/50 z-50 hidden justify-end">
-  <div class="bg-white w-full max-w-md h-full p-5 shadow-2xl flex flex-col justify-between overflow-y-auto">
+  <div class="bg-white w-full max-w-md h-full p-5 shadow-2xl flex flex-col justify-between overflow-y-auto safe-bottom-nav">
     <div class="space-y-4">
       <div class="flex justify-between items-center border-b pb-3">
         <h3 id="drawerTitle" class="font-bold text-base">พรีวิวใบแจ้งหนี้ก่อนออกบิล</h3>
-        <button onclick="closeDrawer()" class="text-slate-400 hover:text-slate-700 text-xl">✕</button>
+        <button onclick="closeDrawer()" class="text-slate-400 hover:text-slate-700 text-xl p-1">✕</button>
       </div>
       <div id="drawerBody" class="space-y-3 text-xs"></div>
     </div>
@@ -737,12 +780,12 @@
 </div>
 
 <!-- ==================== MODAL: PRINT INVOICE / RECEIPT ==================== -->
-<div id="printModal" class="fixed inset-0 bg-slate-900/60 z-[70] hidden items-center justify-center p-4">
-  <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+<div id="printModal" class="fixed inset-0 bg-slate-900/60 z-[70] hidden items-end sm:items-center justify-center sm:p-4">
+  <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto safe-bottom-nav">
     <div id="printArea" class="space-y-3 text-sm"></div>
     <div class="flex gap-2 mt-4 pt-3 border-t no-print">
-      <button onclick="window.print()" class="flex-1 bg-blue-800 hover:bg-blue-900 text-white py-2.5 rounded-xl font-semibold text-xs">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
-      <button onclick="closeModal('printModal')" class="px-4 py-2.5 bg-slate-100 rounded-xl text-xs font-semibold">ปิด</button>
+      <button onclick="window.print()" class="flex-1 bg-blue-800 hover:bg-blue-900 text-white py-3 rounded-xl font-semibold text-xs">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
+      <button onclick="closeModal('printModal')" class="px-5 py-3 bg-slate-100 rounded-xl text-xs font-semibold">ปิด</button>
     </div>
   </div>
 </div>
@@ -757,7 +800,10 @@ const CONFIG = {
 const STATE = {
   uid: '',
   displayName: '',
+  adminPin: '',
   isAdmin: false,
+  isGasHost: false,
+  isInLineClient: false,
   publicData: null,
   tenantData: null,
   adminData: null,
@@ -780,7 +826,7 @@ function hideLoader() {
 function showToast(msg, isError = false) {
   const el = document.getElementById('toast');
   el.textContent = msg;
-  el.className = `fixed top-4 right-4 z-[95] max-w-xs rounded-xl px-4 py-3 text-sm text-white shadow-lg ${isError ? 'bg-rose-600' : 'bg-emerald-600'}`;
+  el.className = `fixed top-4 left-4 right-4 sm:left-auto sm:right-4 z-[95] sm:max-w-xs rounded-xl px-4 py-3 text-sm text-white shadow-lg text-center sm:text-left ${isError ? 'bg-rose-600' : 'bg-emerald-600'}`;
   el.classList.remove('hidden');
   setTimeout(() => el.classList.add('hidden'), 3500);
 }
@@ -803,7 +849,6 @@ function calcDefaultDueDate(ym, dueDay = 5) {
 function openModal(id) { const e = document.getElementById(id); e.classList.remove('hidden'); e.classList.add('flex'); }
 function closeModal(id) { const e = document.getElementById(id); e.classList.add('hidden'); e.classList.remove('flex'); }
 
-// ย่อขนาดรูปภาพอัตโนมัติ (Canvas) ก่อนส่งเข้า Google Drive
 function compressImageFile(file, maxWidth = 1000, quality = 0.75) {
   return new Promise((resolve, reject) => {
     if (!file) return resolve('');
@@ -826,7 +871,6 @@ function compressImageFile(file, maxWidth = 1000, quality = 0.75) {
   });
 }
 
-// ฟังก์ชันช่วยจัดการรูป QR Code
 function toDirectImgUrl(url) {
   if (!url) return '';
   const s = String(url).trim();
@@ -880,8 +924,12 @@ function clearQrImage() {
   showToast('นำรูปออกแล้ว กด "บันทึกการตั้งค่าทั้งหมด" เพื่อยืนยันการลบ');
 }
 
-// Dual-Mode API Caller (รองรับทั้ง GAS Web App และ LINE LIFF)
+// Dual-Mode API Caller (แนบสิทธิ์แอดมินอัตโนมัติ)
 async function callApi(action, payload = {}) {
+  const finalPayload = Object.assign({}, payload, {
+    _adminUid: STATE.uid || '',
+    _adminPin: STATE.adminPin || ''
+  });
   if (typeof google !== 'undefined' && google.script && google.script.run) {
     return new Promise((resolve, reject) => {
       google.script.run
@@ -894,13 +942,13 @@ async function callApi(action, payload = {}) {
           }
         })
         .withFailureHandler(err => reject(new Error(err?.message || String(err))))
-        .apiRequest(action, payload);
+        .apiRequest(action, finalPayload);
     });
   }
   const res = await fetch(CONFIG.GAS_API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, payload })
+    body: JSON.stringify({ action, payload: finalPayload })
   });
   const json = await res.json();
   if (!json.ok) throw new Error(json.error || 'เชื่อมต่อ API ไม่สำเร็จ');
@@ -931,35 +979,109 @@ function getInitialUrlParams() {
   });
 }
 
+// ==================== ROLE & PIN UI CONTROL ====================
+function updateRoleUI() {
+  // แสดงเมนูแอดมินเมื่อเป็น LINE แอดมิน หรือเปิดในโหมดระบบเต็ม (GAS บนคอมฯ) เท่านั้น
+  const showAdminEntry = STATE.isAdmin || STATE.isGasHost;
+  const navAdmin = document.getElementById('nav-admin');
+  const mnavAdmin = document.getElementById('mnav-admin');
+  const mobNav = document.getElementById('mobileBottomNav');
+  const btnOpenFull = document.getElementById('btnOpenFull');
+  const logoutBtn = document.getElementById('adminLogoutBtn');
+
+  navAdmin.classList.toggle('hidden', !showAdminEntry);
+  mnavAdmin.classList.toggle('hidden', !showAdminEntry);
+  navAdmin.textContent = STATE.isAdmin ? 'ผู้ดูแลระบบ (Admin)' : '🔒 ผู้ดูแลระบบ';
+  mnavAdmin.innerHTML = STATE.isAdmin
+    ? '<span class="text-base leading-none">⚙️</span><span>แอดมิน</span>'
+    : '<span class="text-base leading-none">🔒</span><span>แอดมิน</span>';
+
+  // ปรับแถบล่างมือถือเป็น 2 ช่องสำหรับลูกบ้าน และ 3 ช่องสำหรับแอดมิน
+  mobNav.classList.toggle('grid-cols-3', showAdminEntry);
+  mobNav.classList.toggle('grid-cols-2', !showAdminEntry);
+
+  // ปุ่ม "เปิดระบบเต็ม ↗" แสดงเฉพาะแอดมินที่เปิดผ่าน LINE LIFF — หายไปทันทีเมื่อเปิดระบบเต็มแล้ว
+  const showFullBtn = STATE.isAdmin && !STATE.isGasHost;
+  btnOpenFull.classList.toggle('hidden', !showFullBtn);
+
+  // ปุ่มล็อกหน้าแอดมิน แสดงเมื่อปลดล็อกด้วย PIN บนคอมพิวเตอร์
+  if (logoutBtn) logoutBtn.classList.toggle('hidden', !STATE.adminPin);
+
+  document.getElementById('headerUserBadge').textContent = STATE.displayName
+    ? `LINE: ${STATE.displayName}${STATE.isAdmin ? ' (แอดมิน)' : ''}`
+    : (STATE.isGasHost ? (STATE.isAdmin ? 'โหมดระบบเต็ม (แอดมิน)' : 'โหมดระบบเต็ม') : 'รุ่งเรืองอพาร์ทเม้นท์');
+}
+
+function openAdminPinModal() {
+  document.getElementById('adminPinInput').value = '';
+  openModal('adminPinModal');
+  setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+}
+
+async function submitAdminPin(e) {
+  e.preventDefault();
+  const pin = document.getElementById('adminPinInput').value.trim();
+  if (!pin) return;
+  showLoader('กำลังตรวจสอบรหัส PIN...');
+  try {
+    await callApi('verifyAdminPin', { pin });
+    STATE.adminPin = pin;
+    STATE.isAdmin = true;
+    try { sessionStorage.setItem('rr_admin_pin', pin); } catch (_) {}
+    closeModal('adminPinModal');
+    updateRoleUI();
+    showToast('ยืนยันสิทธิ์ผู้ดูแลระบบสำเร็จ');
+    switchMainView('admin');
+  } catch (err) {
+    showToast(err.message, true);
+  } finally {
+    hideLoader();
+  }
+}
+
+function logoutAdminPin() {
+  STATE.adminPin = '';
+  try { sessionStorage.removeItem('rr_admin_pin'); } catch (_) {}
+  STATE.isAdmin = Boolean(STATE.publicData && STATE.publicData.isAdmin && STATE.uid);
+  updateRoleUI();
+  switchMainView('public');
+  showToast('ล็อกหน้าผู้ดูแลระบบเรียบร้อยแล้ว');
+}
+
 // ==================== INITIALIZATION ====================
 async function initApp() {
   showLoader('กำลังเชื่อมต่อระบบรุ่งเรืองอพาร์ทเม้นท์...');
   try {
     const params = await getInitialUrlParams();
-    const isGasHost = (typeof google !== 'undefined' && google.script && google.script.run) ||
+    STATE.isGasHost = (typeof google !== 'undefined' && google.script && google.script.run) ||
       window.location.hostname.includes('googleusercontent.com') ||
       window.location.hostname.includes('script.google.com');
 
-    if (!isGasHost && typeof liff !== 'undefined') {
+    try { STATE.adminPin = sessionStorage.getItem('rr_admin_pin') || ''; } catch (_) {}
+
+    if (!STATE.isGasHost && typeof liff !== 'undefined') {
       await liff.init({ liffId: CONFIG.LIFF_ID });
+      STATE.isInLineClient = liff.isInClient();
       if (liff.isLoggedIn()) {
         const profile = await liff.getProfile();
         STATE.uid = profile.userId;
         STATE.displayName = profile.displayName;
-      } else if (liff.isInClient()) {
+      } else if (STATE.isInLineClient) {
         liff.login();
         return;
       }
     }
     if (!STATE.uid && params.uid) STATE.uid = params.uid;
 
-    document.getElementById('headerUserBadge').textContent = STATE.displayName
-      ? `LINE: ${STATE.displayName}`
-      : (isGasHost ? 'โหมดระบบเต็ม (Google Apps Script)' : 'โหมดบุคคลทั่วไป');
-
     const init = await callApi('getPublicInit', { uid: STATE.uid });
     STATE.publicData = init;
-    STATE.isAdmin = init.isAdmin;
+    STATE.isAdmin = Boolean(init.isAdmin);
+    if (!STATE.isAdmin && STATE.adminPin) {
+      STATE.adminPin = '';
+      try { sessionStorage.removeItem('rr_admin_pin'); } catch (_) {}
+    }
+
+    updateRoleUI();
     renderPublicView();
 
     const ym = currentYYYYMM();
@@ -969,7 +1091,18 @@ async function initApp() {
     document.getElementById('meterDueDate').value = calcDefaultDueDate(ym, init.settings.DUE_DAY || 5);
 
     const startView = params.view || 'public';
-    switchMainView(startView);
+    if (startView === 'admin') {
+      if (STATE.isAdmin) {
+        switchMainView('admin');
+      } else if (STATE.isGasHost || !STATE.isInLineClient) {
+        switchMainView('public');
+        openAdminPinModal();
+      } else {
+        switchMainView('public');
+      }
+    } else {
+      switchMainView(startView);
+    }
   } catch (err) {
     showToast('เกิดข้อผิดพลาด: ' + err.message, true);
   } finally {
@@ -979,13 +1112,29 @@ async function initApp() {
 
 // ==================== NAVIGATION ====================
 function switchMainView(view) {
+  if (view === 'admin' && !STATE.isAdmin) {
+    if (STATE.isGasHost || !STATE.isInLineClient) {
+      openAdminPinModal();
+    } else {
+      showToast('เฉพาะผู้ดูแลระบบเท่านั้น', true);
+    }
+    return;
+  }
+
   ['public', 'tenant', 'admin'].forEach(v => {
     document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
     const desk = document.getElementById('nav-' + v);
-    if (desk) desk.className = `nav-btn px-3 py-1.5 rounded-lg font-medium ${v === view ? 'bg-amber-400 text-blue-950' : 'text-blue-100 hover:bg-white/10'}`;
+    if (desk) {
+      const hiddenClass = desk.classList.contains('hidden') ? 'hidden ' : '';
+      desk.className = `${hiddenClass}nav-btn px-3 py-1.5 rounded-lg font-medium ${v === view ? 'bg-amber-400 text-blue-950' : 'text-blue-100 hover:bg-white/10'}`;
+    }
     const mob = document.getElementById('mnav-' + v);
-    if (mob) mob.className = `py-2.5 flex flex-col items-center gap-0.5 ${v === view ? 'text-blue-800 font-bold' : 'text-slate-500'}`;
+    if (mob) {
+      const hiddenClass = mob.classList.contains('hidden') ? 'hidden ' : '';
+      mob.className = `${hiddenClass}py-2.5 flex flex-col items-center gap-0.5 ${v === view ? 'text-blue-800 font-bold' : 'text-slate-500'}`;
+    }
   });
+  window.scrollTo({ top: 0, behavior: 'instant' });
   if (view === 'tenant') loadTenantPortal();
   if (view === 'admin') switchAdminTab('overview');
 }
@@ -1002,7 +1151,7 @@ function renderPublicView() {
   if (settings.LINE_OA_LINK) document.getElementById('pubLineOaBtn').href = settings.LINE_OA_LINK;
 
   const statusStyle = {
-    'ว่าง': 'bg-emerald-50 border-emerald-400 text-emerald-900 hover:bg-emerald-100 cursor-pointer',
+    'ว่าง': 'bg-emerald-50 border-emerald-400 text-emerald-900 hover:bg-emerald-100 active:scale-95 cursor-pointer',
     'จองแล้ว': 'bg-amber-50 border-amber-300 text-amber-800 opacity-85',
     'มีผู้เช่า': 'bg-rose-50 border-rose-300 text-rose-800 opacity-80',
     'ปิดปรับปรุง': 'bg-slate-100 border-slate-300 text-slate-500 opacity-75'
@@ -1010,11 +1159,11 @@ function renderPublicView() {
 
   const renderCard = r => `
     <div onclick="${r.Status === 'ว่าง' ? `openBookingModal('${r.RoomID}')` : ''}"
-      class="border-2 rounded-xl p-2.5 text-center transition ${statusStyle[r.Status] || statusStyle['ปิดปรับปรุง']}">
-      <div class="font-bold text-base">${r.RoomID}</div>
+      class="border-2 rounded-xl p-2 sm:p-2.5 text-center transition ${statusStyle[r.Status] || statusStyle['ปิดปรับปรุง']}">
+      <div class="font-bold text-sm sm:text-base leading-tight">${r.RoomID}</div>
       <div class="text-[10px] opacity-80">${r.RoomType}</div>
-      <div class="text-xs font-semibold mt-0.5">${fmtInt(r.BaseRent)} ฿</div>
-      <div class="text-[10px] mt-1 font-bold">${r.Status}</div>
+      <div class="text-[11px] sm:text-xs font-semibold mt-0.5">${fmtInt(r.BaseRent)} ฿</div>
+      <div class="text-[10px] mt-0.5 font-bold">${r.Status}</div>
     </div>`;
 
   document.getElementById('publicFloor1').innerHTML = rooms.filter(r => Number(r.Floor) === 1).map(renderCard).join('');
@@ -1119,7 +1268,7 @@ async function submitBindTenant(e) {
 function switchTenantTab(tab) {
   ['billing', 'maintenance', 'contract'].forEach(t => {
     document.getElementById('tnsec-' + t).classList.toggle('hidden', t !== tab);
-    document.getElementById('tntab-' + t).className = `tntab-btn px-4 py-2 rounded-xl text-xs font-semibold shrink-0 ${t === tab ? 'bg-blue-800 text-white' : 'bg-white border text-slate-600'}`;
+    document.getElementById('tntab-' + t).className = `tntab-btn py-2 px-2 rounded-xl text-xs font-semibold transition ${t === tab ? 'bg-blue-800 text-white shadow-sm' : 'text-slate-600'}`;
   });
 }
 
@@ -1141,46 +1290,46 @@ function renderTenantDashboard() {
     .reduce((s, i) => s + Number(i.TotalAmount || 0), 0);
   document.getElementById('tnUnpaidTotal').textContent = `${fmtInt(unpaid)} ฿`;
 
-  // Invoices
   document.getElementById('tnInvoiceList').innerHTML = invoices.length ? invoices.map(inv => {
     const pay = payments.find(p => p.InvoiceID === inv.InvoiceID && p.Status === 'อนุมัติแล้ว');
     const badge = inv.Status === 'Paid' ? 'bg-emerald-100 text-emerald-800' :
                   inv.Status === 'PendingVerify' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
     const label = inv.Status === 'Paid' ? 'ชำระแล้ว' : inv.Status === 'PendingVerify' ? 'รอแอดมินตรวจสลิป' : 'รอชำระเงิน';
     return `
-      <div class="bg-white rounded-2xl p-4 border shadow-sm space-y-2.5 text-xs">
-        <div class="flex justify-between items-start">
+      <div class="bg-white rounded-2xl p-4 border shadow-sm space-y-3 text-xs">
+        <div class="flex justify-between items-start gap-2">
           <div>
-            <div class="font-bold text-sm">รอบบิล ${inv.BillingMonth} <span class="text-slate-400 font-normal">(${inv.InvoiceID})</span></div>
-            <div class="text-slate-500">ครบกำหนด: ${fmtDate(inv.DueDate)}</div>
+            <div class="font-bold text-sm">รอบบิล ${inv.BillingMonth}</div>
+            <div class="text-[11px] text-slate-400">${inv.InvoiceID} • ครบกำหนด ${fmtDate(inv.DueDate)}</div>
           </div>
-          <span class="px-2.5 py-1 rounded-full font-semibold ${badge}">${label}</span>
+          <span class="px-2.5 py-1 rounded-full font-semibold shrink-0 ${badge}">${label}</span>
         </div>
-        <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl">
-          <div>ค่าเช่า: <b>${fmtInt(inv.BaseRent)}</b></div>
-          <div>น้ำ (${inv.WaterUnits} น.): <b>${fmtInt(inv.WaterCost)}</b></div>
-          <div>ไฟ (${inv.ElecUnits} น.): <b>${fmtInt(inv.ElecCost)}</b></div>
+        <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl text-center">
+          <div><div class="text-[10px] text-slate-500">ค่าเช่า</div><div class="font-bold">${fmtInt(inv.BaseRent)}</div></div>
+          <div><div class="text-[10px] text-slate-500">น้ำ (${inv.WaterUnits} น.)</div><div class="font-bold">${fmtInt(inv.WaterCost)}</div></div>
+          <div><div class="text-[10px] text-slate-500">ไฟ (${inv.ElecUnits} น.)</div><div class="font-bold">${fmtInt(inv.ElecCost)}</div></div>
         </div>
-        <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
-          <div class="text-base font-bold text-blue-900">รวมสุทธิ ${fmtNum(inv.TotalAmount)} ฿</div>
-          <div class="flex gap-2">
-            <button onclick="openPrintDoc('${inv.InvoiceID}', 'invoice')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg font-medium">ใบแจ้งหนี้</button>
-            ${inv.Status === 'Unpaid' ? `<button onclick="openSlipModal('${inv.InvoiceID}', ${inv.TotalAmount})" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold">แนบสลิปโอนเงิน</button>` : ''}
-            ${inv.Status === 'Paid' ? `<button onclick="openPrintDoc('${inv.InvoiceID}', 'receipt', '${pay ? pay.ReceiptNo : ''}')" class="px-3 py-1.5 bg-blue-800 text-white rounded-lg font-semibold">📄 ใบเสร็จรับเงิน</button>` : ''}
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5 pt-1 border-t border-slate-100">
+          <div class="flex justify-between items-center sm:block">
+            <span class="text-slate-500 sm:hidden">ยอดรวมสุทธิ</span>
+            <span class="text-base font-bold text-blue-900">${fmtNum(inv.TotalAmount)} ฿</span>
+          </div>
+          <div class="grid grid-cols-2 sm:flex gap-2">
+            <button onclick="openPrintDoc('${inv.InvoiceID}', 'invoice')" class="px-3 py-2.5 sm:py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl sm:rounded-lg font-medium">ใบแจ้งหนี้</button>
+            ${inv.Status === 'Unpaid' ? `<button onclick="openSlipModal('${inv.InvoiceID}', ${inv.TotalAmount})" class="px-3 py-2.5 sm:py-1.5 bg-emerald-600 text-white rounded-xl sm:rounded-lg font-semibold">แนบสลิปโอนเงิน</button>` : ''}
+            ${inv.Status === 'Paid' ? `<button onclick="openPrintDoc('${inv.InvoiceID}', 'receipt', '${pay ? pay.ReceiptNo : ''}')" class="px-3 py-2.5 sm:py-1.5 bg-blue-800 text-white rounded-xl sm:rounded-lg font-semibold">📄 ใบเสร็จรับเงิน</button>` : ''}
           </div>
         </div>
       </div>`;
   }).join('') : '<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-400 border">ยังไม่มีประวัติใบแจ้งหนี้</div>';
 
-  // Maintenance
   document.getElementById('tnMtList').innerHTML = maintenance.length ? maintenance.map(m => `
     <div class="p-3 bg-slate-50 rounded-xl border text-xs">
-      <div class="flex justify-between"><b>${m.Title}</b><span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">${m.Status}</span></div>
+      <div class="flex justify-between gap-2"><b>${m.Title}</b><span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 shrink-0">${m.Status}</span></div>
       <div class="text-slate-600 mt-1">${m.Description}</div>
       ${m.PhotoURL ? `<a href="${m.PhotoURL}" target="_blank" class="text-blue-700 underline inline-block mt-1">ดูรูปแนบ</a>` : ''}
     </div>`).join('') : '<div class="text-xs text-slate-400">ยังไม่มีรายการแจ้งซ่อม</div>';
 
-  // Move-out & News
   if (tenant.MoveOutRequestDate) {
     const el = document.getElementById('tnMoveOutStatus');
     el.textContent = `คุณได้แจ้งย้ายออกไว้แล้ว วันที่ต้องการย้ายออก: ${fmtDate(tenant.MoveOutRequestDate)}`;
@@ -1272,16 +1421,16 @@ function openPrintDoc(invoiceId, docType, receiptNo = '') {
   const isReceipt = docType === 'receipt';
   const qrUrl = toDirectImgUrl(s.PAYMENT_QR_URL);
   document.getElementById('printArea').innerHTML = `
-    <div class="border-2 border-slate-800 p-5 rounded-xl space-y-3">
-      <div class="flex justify-between items-start border-b pb-3">
+    <div class="border-2 border-slate-800 p-4 sm:p-5 rounded-xl space-y-3">
+      <div class="flex justify-between items-start border-b pb-3 gap-2">
         <div>
-          <div class="text-lg font-bold">${s.PROPERTY_NAME || 'รุ่งเรืองอพาร์ทเม้นท์'}</div>
+          <div class="text-base sm:text-lg font-bold">${s.PROPERTY_NAME || 'รุ่งเรืองอพาร์ทเม้นท์'}</div>
           <div class="text-xs text-slate-600">โทร: ${s.PHONE || '098-5855772'}</div>
         </div>
         <div class="text-right">
-          <div class="font-bold text-base ${isReceipt ? 'text-emerald-700' : 'text-blue-900'}">${isReceipt ? 'ใบเสร็จรับเงิน (RECEIPT)' : 'ใบแจ้งหนี้ (INVOICE)'}</div>
-          <div class="text-xs">เลขที่: ${isReceipt ? (receiptNo || inv.InvoiceID) : inv.InvoiceID}</div>
-          <div class="text-xs">รอบบิล: ${inv.BillingMonth}</div>
+          <div class="font-bold text-sm sm:text-base ${isReceipt ? 'text-emerald-700' : 'text-blue-900'}">${isReceipt ? 'ใบเสร็จรับเงิน (RECEIPT)' : 'ใบแจ้งหนี้ (INVOICE)'}</div>
+          <div class="text-[11px]">เลขที่: ${isReceipt ? (receiptNo || inv.InvoiceID) : inv.InvoiceID}</div>
+          <div class="text-[11px]">รอบบิล: ${inv.BillingMonth}</div>
         </div>
       </div>
       <div class="grid grid-cols-2 text-xs">
@@ -1294,8 +1443,8 @@ function openPrintDoc(invoiceId, docType, receiptNo = '') {
         </thead>
         <tbody>
           <tr><td class="border p-2">ค่าเช่าห้องพัก</td><td class="border p-2 text-right">รายเดือน</td><td class="border p-2 text-right">${fmtNum(inv.BaseRent)}</td></tr>
-          <tr><td class="border p-2">ค่าน้ำประปา</td><td class="border p-2 text-right">${inv.WaterPrev} → ${inv.WaterCurr} (${inv.WaterUnits} หน่วย)</td><td class="border p-2 text-right">${fmtNum(inv.WaterCost)}</td></tr>
-          <tr><td class="border p-2">ค่าไฟฟ้า</td><td class="border p-2 text-right">${inv.ElecPrev} → ${inv.ElecCurr} (${inv.ElecUnits} หน่วย)</td><td class="border p-2 text-right">${fmtNum(inv.ElecCost)}</td></tr>
+          <tr><td class="border p-2">ค่าน้ำประปา</td><td class="border p-2 text-right">${inv.WaterPrev} → ${inv.WaterCurr} (${inv.WaterUnits} น.)</td><td class="border p-2 text-right">${fmtNum(inv.WaterCost)}</td></tr>
+          <tr><td class="border p-2">ค่าไฟฟ้า</td><td class="border p-2 text-right">${inv.ElecPrev} → ${inv.ElecCurr} (${inv.ElecUnits} น.)</td><td class="border p-2 text-right">${fmtNum(inv.ElecCost)}</td></tr>
           ${Number(inv.OneTimeFee) ? `<tr><td class="border p-2">ค่าปรับ / ค่าบริการอื่นๆ</td><td class="border p-2 text-right">-</td><td class="border p-2 text-right">${fmtNum(inv.OneTimeFee)}</td></tr>` : ''}
           <tr class="font-bold bg-slate-50"><td colspan="2" class="border p-2 text-right">ยอดรวมสุทธิ</td><td class="border p-2 text-right text-base">${fmtNum(inv.TotalAmount)} ฿</td></tr>
         </tbody>
@@ -1835,6 +1984,9 @@ function renderAdminSettings() {
   ['WATER_RATE', 'WATER_MODEL', 'WATER_MIN_CHARGE', 'WATER_MIN_UNITS', 'ELEC_RATE', 'METER_DIGITS', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'PAYMENT_QR_URL', 'EXPENSE_CATEGORIES']
     .forEach(k => { const el = document.getElementById('set_' + k); if (el) el.value = s[k] ?? ''; });
 
+  const pinEl = document.getElementById('set_ADMIN_PIN');
+  if (pinEl) pinEl.value = '';
+
   const qrUrl = toDirectImgUrl(s.PAYMENT_QR_URL);
   document.getElementById('set_QR_FILE').value = '';
   document.getElementById('set_QR_PREVIEW_WRAP').classList.toggle('hidden', !qrUrl);
@@ -1843,20 +1995,28 @@ function renderAdminSettings() {
 
 async function submitSettings(e) {
   e.preventDefault();
-  showLoader('กำลังบันทึกการตั้งค่าและอัปโหลด QR Code...');
+  showLoader('กำลังบันทึกการตั้งค่า...');
   try {
     const payload = {};
     ['WATER_RATE', 'WATER_MODEL', 'WATER_MIN_CHARGE', 'WATER_MIN_UNITS', 'ELEC_RATE', 'METER_DIGITS', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'PAYMENT_QR_URL', 'EXPENSE_CATEGORIES']
       .forEach(k => { payload[k] = document.getElementById('set_' + k).value; });
 
+    const newPin = document.getElementById('set_ADMIN_PIN').value.trim();
+    if (newPin) payload.ADMIN_PIN = newPin;
+
     const qrFile = document.getElementById('set_QR_FILE').files[0];
     if (qrFile) payload.qrBase64 = await compressQrImage(qrFile);
 
     const res = await callApi('saveSettings', payload);
+    if (newPin && STATE.adminPin) {
+      STATE.adminPin = newPin;
+      try { sessionStorage.setItem('rr_admin_pin', newPin); } catch (_) {}
+    }
     if (STATE.publicData && STATE.publicData.settings) {
       if (res && res.paymentQrUrl) STATE.publicData.settings.PAYMENT_QR_URL = res.paymentQrUrl;
       else if (!payload.PAYMENT_QR_URL) STATE.publicData.settings.PAYMENT_QR_URL = '';
     }
+    document.getElementById('set_ADMIN_PIN').value = '';
     showToast('บันทึกการตั้งค่าเรียบร้อยแล้ว');
     loadAdminDashboard();
   } catch (err) {
