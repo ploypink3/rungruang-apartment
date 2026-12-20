@@ -260,7 +260,7 @@
 
         <!-- TAB: SETTINGS & SIGNATURE -->
         <div id="adsec-settings" class="hidden bg-white rounded-2xl p-4 shadow space-y-4 text-xs">
-          <h3 class="font-bold text-blue-900 text-sm">⚙️ ตั้งค่าใบแจ้งหนี้ ลายเซ็นผู้วางบิล และระบบหอพัก</h3>
+          <h3 class="font-bold text-blue-900 text-sm">⚙️ ตั้งค่าใบแจ้งหนี้ ลายเซ็นผู้วางบิล และระบบ LINE</h3>
           <div class="grid sm:grid-cols-2 gap-3">
             <div><label class="font-semibold">ชื่อหอพัก</label><input id="set_PROPERTY_NAME" class="w-full border rounded-xl px-3 py-2 mt-1"></div>
             <div><label class="font-semibold">เบอร์โทรติดต่อ</label><input id="set_RECEIPT_PHONE" class="w-full border rounded-xl px-3 py-2 mt-1"></div>
@@ -290,10 +290,35 @@
             <div><label class="font-semibold">ค่าน้ำ (บาท/หน่วย)</label><input id="set_WATER_RATE" type="number" class="w-full border rounded-xl px-3 py-2 mt-1"></div>
             <div><label class="font-semibold">กำหนดชำระทุกวันที่</label><input id="set_DUE_DAY" type="number" class="w-full border rounded-xl px-3 py-2 mt-1"></div>
             <div><label class="font-semibold">ค่าปรับล่าช้า (บาท/วัน)</label><input id="set_LATE_FEE_PER_DAY" type="number" class="w-full border rounded-xl px-3 py-2 mt-1"></div>
-            <div class="sm:col-span-2"><label class="font-semibold">ข้อมูลบัญชีโอนเงิน (แสดงท้ายใบแจ้งหนี้)</label><input id="set_BANK_INFO" class="w-full border rounded-xl px-3 py-2 mt-1"></div>
+            <div class="sm:col-span-2"><label class="font-semibold">ข้อมูลบัญชีโอนเงิน (แสดงท้ายใบแจ้งหนี้ & การ์ด LINE)</label><input id="set_BANK_INFO" class="w-full border rounded-xl px-3 py-2 mt-1"></div>
             <div class="sm:col-span-2"><label class="font-semibold">หมายเหตุท้ายใบแจ้งหนี้</label><textarea id="set_RECEIPT_NOTE" rows="3" class="w-full border rounded-xl px-3 py-2 mt-1"></textarea></div>
-            <div><label class="font-semibold">LINE LIFF ID (ถ้าใช้)</label><input id="set_LIFF_ID" class="w-full border rounded-xl px-3 py-2 mt-1"></div>
-            <div><label class="font-semibold">เปลี่ยนรหัส PIN แอดมิน (เว้นว่างถ้าไม่เปลี่ยน)</label><input id="set_ADMIN_PIN" type="password" class="w-full border rounded-xl px-3 py-2 mt-1"></div>
+
+            <!-- ส่วนตั้งค่าการเชื่อมต่อ LINE & GitHub Pages -->
+            <div class="sm:col-span-2 bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-2.5">
+              <div class="font-bold text-sky-900">💬 ตั้งค่าการแจ้งเตือน LINE & ปุ่มแนบสลิปบนการ์ด</div>
+              <div class="grid sm:grid-cols-2 gap-2.5">
+                <div class="sm:col-span-2">
+                  <label class="font-semibold text-slate-700">ลิงก์เว็บระบบหอพัก GitHub Pages (`WEB_APP_URL` สำหรับปุ่มแนบสลิปใน LINE)</label>
+                  <div class="flex gap-1.5 mt-1">
+                    <input id="set_WEB_APP_URL" type="url" placeholder="https://username.github.io/repo/" class="w-full border rounded-xl px-3 py-2 bg-white">
+                    <button type="button" onclick="fillCurrentWebUrl()" class="px-3 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl font-semibold whitespace-nowrap">ใช้ลิงก์หน้านี้</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="font-semibold text-slate-700">LINE Channel Access Token (เก็บไว้ฝั่ง Google Sheets เท่านั้น)</label>
+                  <input id="set_LINE_CHANNEL_ACCESS_TOKEN" type="password" autocomplete="off" placeholder="วาง Token เพื่ออัปเดต (เว้นว่างถ้าใช้ค่าเดิม)" class="w-full border rounded-xl px-3 py-2 mt-1 bg-white">
+                </div>
+                <div>
+                  <label class="font-semibold text-slate-700">LINE LIFF ID (ถ้าใช้ — ระบบจะใช้ก่อน WEB_APP_URL)</label>
+                  <input id="set_LIFF_ID" placeholder="เว้นว่างได้หากใช้ลิงก์ GitHub Pages" class="w-full border rounded-xl px-3 py-2 mt-1 bg-white">
+                </div>
+              </div>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="font-semibold">เปลี่ยนรหัส PIN แอดมิน (เว้นว่างถ้าไม่เปลี่ยน)</label>
+              <input id="set_ADMIN_PIN" type="password" class="w-full border rounded-xl px-3 py-2 mt-1">
+            </div>
           </div>
           <button onclick="submitSettings()" class="px-5 py-2.5 bg-blue-900 hover:bg-blue-950 text-white rounded-xl font-semibold shadow">💾 บันทึกการตั้งค่าทั้งหมด</button>
         </div>
@@ -424,6 +449,20 @@
       el.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl text-xs font-semibold text-white shadow-lg ' + (isErr ? 'bg-rose-600' : 'bg-emerald-600');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function getCurrentPublicUrl() {
+      if (/^https?:\/\//i.test(location.origin) && location.hostname.indexOf('script.googleusercontent.com') === -1) {
+        return location.origin + location.pathname;
+      }
+      return '';
+    }
+
+    function fillCurrentWebUrl() {
+      const url = getCurrentPublicUrl();
+      if (!url) return showToast('ไม่พบ URL สาธารณะของหน้านี้ กรุณาวางลิงก์ GitHub Pages เอง', true);
+      document.getElementById('set_WEB_APP_URL').value = url;
+      showToast('ดึงลิงก์เว็บปัจจุบันแล้ว กดบันทึกด้านล่างเพื่อใช้งาน');
     }
 
     function fileToBase64(file) {
@@ -598,7 +637,6 @@
 
       return `
         <div style="background:#ffffff;border:2px solid #1e3a8a;border-radius:14px;padding:${forPdf ? '26px 28px' : '18px 20px'};font-family:'Prompt',sans-serif;color:#0f172a;font-size:${forPdf ? '13.5px' : '12px'};line-height:1.55;">
-          <!-- Header -->
           <div style="text-align:center;border-bottom:2px solid #1e3a8a;padding-bottom:12px;margin-bottom:14px;">
             <div style="font-size:${forPdf ? '22px' : '18px'};font-weight:700;color:#1e3a8a;line-height:1.3;">${escHtml(s.PROPERTY_NAME || 'รุ่งเรือง อพาร์ทเม้นท์')}</div>
             <div style="font-size:${forPdf ? '12.5px' : '11px'};color:#475569;margin-top:2px;">${escHtml(s.RECEIPT_ADDRESS || '21 หมู่ที่ 2 ต.โคกกรวด อ.เมืองนครราชสีมา จ.นครราชสีมา')}</div>
@@ -606,7 +644,6 @@
             <div style="font-size:${forPdf ? '16px' : '14px'};font-weight:700;color:#0f172a;margin-top:8px;">ใบแจ้งหนี้</div>
           </div>
 
-          <!-- Tenant & Invoice Info -->
           <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
             <div style="flex:2;min-width:220px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
               <div><strong>ชื่อผู้เช่า:</strong> ${escHtml(item.tenantName)} <strong>(ห้อง ${escHtml(item.roomId)})</strong></div>
@@ -620,7 +657,6 @@
             </div>
           </div>
 
-          <!-- Items Table -->
           <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:${forPdf ? '13px' : '11.5px'};">
             <thead>
               <tr style="background:#1e3a8a;color:#ffffff;">
@@ -646,10 +682,8 @@
             </tbody>
           </table>
 
-          <!-- Notes Box -->
           <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:${forPdf ? '11.5px' : '10.5px'};color:#334155;white-space:pre-line;margin-bottom:16px;">${escHtml(s.RECEIPT_NOTE || DEFAULT_RUNGRUANG_NOTE)}</div>
 
-          <!-- Footer: Payment Info + Biller Signature -->
           <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;padding-top:4px;">
             <div style="display:flex;align-items:center;gap:10px;max-width:62%;">
               ${qrSrc ? `<img src="${qrSrc}" style="width:76px;height:76px;object-fit:contain;border:1px solid #e2e8f0;border-radius:8px;padding:2px;background:#fff;flex-shrink:0;">` : ''}
@@ -668,13 +702,11 @@
         </div>`;
     }
 
-    // แปลงการ์ดใบแจ้งหนี้เป็น PDF Base64 (เหมือนหน้าพรีวิว 100%)
     async function renderInvoiceToPdfBase64(item, settings) {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       const host = document.getElementById('pdfRenderHost');
       host.innerHTML = buildInvoiceCardHtml(item, settings, true);
 
-      // รอให้รูปลายเซ็น / QR โหลดครบก่อนจับภาพ
       const imgs = Array.from(host.querySelectorAll('img'));
       await Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(r => { im.onload = r; im.onerror = r; })));
 
@@ -1378,11 +1410,20 @@
 
         const s = d.settings || {};
         ['PROPERTY_NAME', 'RECEIPT_PHONE', 'RECEIPT_ADDRESS', 'RECEIPT_TAX_ID', 'RECEIPT_RECEIVER',
-         'ELEC_RATE', 'WATER_RATE', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'RECEIPT_NOTE', 'LIFF_ID'
+         'ELEC_RATE', 'WATER_RATE', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'RECEIPT_NOTE',
+         'LIFF_ID', 'WEB_APP_URL'
         ].forEach(k => {
           const el = document.getElementById('set_' + k);
           if (el) el.value = s[k] || '';
         });
+
+        // ถ้ายังไม่ได้ตั้ง WEB_APP_URL ให้เติมลิงก์ GitHub Pages ปัจจุบันให้อัตโนมัติ
+        const webUrlEl = document.getElementById('set_WEB_APP_URL');
+        if (webUrlEl && !webUrlEl.value) {
+          webUrlEl.value = getCurrentPublicUrl();
+        }
+        document.getElementById('set_LINE_CHANNEL_ACCESS_TOKEN').value = '';
+        document.getElementById('set_ADMIN_PIN').value = '';
 
         const sigSrc = STATE.pendingSigBase64 || s.SIGNATURE_DATA_URI || '';
         document.getElementById('sigPreviewWrap').innerHTML = sigSrc
@@ -1504,11 +1545,19 @@
       try {
         const payload = {};
         ['PROPERTY_NAME', 'RECEIPT_PHONE', 'RECEIPT_ADDRESS', 'RECEIPT_TAX_ID', 'RECEIPT_RECEIVER',
-         'ELEC_RATE', 'WATER_RATE', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'RECEIPT_NOTE', 'LIFF_ID', 'ADMIN_PIN'
+         'ELEC_RATE', 'WATER_RATE', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'RECEIPT_NOTE',
+         'LIFF_ID', 'WEB_APP_URL'
         ].forEach(k => {
           const el = document.getElementById('set_' + k);
-          if (el) payload[k] = el.value;
+          if (el) payload[k] = el.value.trim();
         });
+
+        // ส่ง Token และ PIN เฉพาะเมื่อมีการกรอกใหม่ (ป้องกันการลบทับค่าเดิมใน Google Sheets)
+        const newToken = document.getElementById('set_LINE_CHANNEL_ACCESS_TOKEN').value.trim();
+        if (newToken) payload.LINE_CHANNEL_ACCESS_TOKEN = newToken;
+
+        const newPin = document.getElementById('set_ADMIN_PIN').value.trim();
+        if (newPin) payload.ADMIN_PIN = newPin;
 
         if (STATE.pendingSigBase64) payload.signatureBase64 = STATE.pendingSigBase64;
         if (STATE.pendingQrBase64) payload.qrBase64 = STATE.pendingQrBase64;
@@ -1516,7 +1565,7 @@
         await callApi('saveSettings', payload);
         STATE.pendingSigBase64 = '';
         STATE.pendingQrBase64 = '';
-        showToast('บันทึกการตั้งค่าและลายเซ็นเรียบร้อย!');
+        showToast('บันทึกการตั้งค่าและเชื่อมต่อ LINE เรียบร้อย!');
         loadAdminDashboard();
       } catch (err) { showToast(err.message, true); }
       finally { hideLoader(); }
