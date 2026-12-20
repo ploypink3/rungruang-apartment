@@ -80,6 +80,7 @@
     <section id="view-tenant" class="hidden space-y-4">
       <div id="tenantBindBox" class="bg-white rounded-2xl p-5 shadow max-w-md mx-auto space-y-3">
         <h2 class="font-bold text-blue-900 text-base">🔗 ยืนยันตัวตนผู้เช่า</h2>
+        <div id="tenantLineStatus"></div>
         <p class="text-xs text-slate-500">กรอกเลขห้องและเบอร์โทรศัพท์ที่ลงทะเบียนไว้กับหอพัก เพื่อดูบิลและแนบสลิป</p>
         <div class="space-y-2 text-xs">
           <div>
@@ -293,24 +294,21 @@
             <div class="sm:col-span-2"><label class="font-semibold">ข้อมูลบัญชีโอนเงิน (แสดงท้ายใบแจ้งหนี้ & การ์ด LINE)</label><input id="set_BANK_INFO" class="w-full border rounded-xl px-3 py-2 mt-1"></div>
             <div class="sm:col-span-2"><label class="font-semibold">หมายเหตุท้ายใบแจ้งหนี้</label><textarea id="set_RECEIPT_NOTE" rows="3" class="w-full border rounded-xl px-3 py-2 mt-1"></textarea></div>
 
-            <!-- ส่วนตั้งค่าการเชื่อมต่อ LINE & GitHub Pages -->
+            <!-- ส่วนตั้งค่าการเชื่อมต่อ LINE & GAS -->
             <div class="sm:col-span-2 bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-2.5">
-              <div class="font-bold text-sky-900">💬 ตั้งค่าการแจ้งเตือน LINE & ปุ่มแนบสลิปบนการ์ด</div>
+              <div class="font-bold text-sky-900">💬 ตั้งค่าการแจ้งเตือน LINE & ช่องทางเข้าสู่ระบบผู้เช่า (LIFF / GAS)</div>
               <div class="grid sm:grid-cols-2 gap-2.5">
                 <div class="sm:col-span-2">
-                  <label class="font-semibold text-slate-700">ลิงก์เว็บระบบหอพัก GitHub Pages (`WEB_APP_URL` สำหรับปุ่มแนบสลิปใน LINE)</label>
-                  <div class="flex gap-1.5 mt-1">
-                    <input id="set_WEB_APP_URL" type="url" placeholder="https://username.github.io/repo/" class="w-full border rounded-xl px-3 py-2 bg-white">
-                    <button type="button" onclick="fillCurrentWebUrl()" class="px-3 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl font-semibold whitespace-nowrap">ใช้ลิงก์หน้านี้</button>
-                  </div>
+                  <label class="font-semibold text-slate-700">ลิงก์ GAS Web App (GAS_WEB_APP_URL — ลิงก์สำรอง)</label>
+                  <input id="set_GAS_WEB_APP_URL" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border rounded-xl px-3 py-2 mt-1 bg-white">
                 </div>
                 <div>
                   <label class="font-semibold text-slate-700">LINE Channel Access Token (เก็บไว้ฝั่ง Google Sheets เท่านั้น)</label>
                   <input id="set_LINE_CHANNEL_ACCESS_TOKEN" type="password" autocomplete="off" placeholder="วาง Token เพื่ออัปเดต (เว้นว่างถ้าใช้ค่าเดิม)" class="w-full border rounded-xl px-3 py-2 mt-1 bg-white">
                 </div>
                 <div>
-                  <label class="font-semibold text-slate-700">LINE LIFF ID (ถ้าใช้ — ระบบจะใช้ก่อน WEB_APP_URL)</label>
-                  <input id="set_LIFF_ID" placeholder="เว้นว่างได้หากใช้ลิงก์ GitHub Pages" class="w-full border rounded-xl px-3 py-2 mt-1 bg-white">
+                  <label class="font-semibold text-slate-700">LINE LIFF ID (ช่องทางหลักเข้าสู่ระบบผู้เช่า)</label>
+                  <input id="set_LIFF_ID" placeholder="กรอก LIFF ID เช่น 200xxxxxxx-xxxxxxxx" class="w-full border rounded-xl px-3 py-2 mt-1 bg-white">
                 </div>
               </div>
             </div>
@@ -406,8 +404,6 @@
   <script>
     // ==================== CONFIGURATION ====================
     const EXTERNAL_GAS_URL = 'https://script.google.com/macros/s/AKfycbybTSq6NB2m-ncLddw64uL0TVQA7L6z0uxcorr1ahY70g3EfW2PuYyOSyy8aKGHgOw6jg/exec';
-    const INITIAL_VIEW = new URLSearchParams(location.search).get('view') || 'public';
-    const INITIAL_UID  = new URLSearchParams(location.search).get('uid') || '';
 
     const DEFAULT_RUNGRUANG_NOTE =
       'หมายเหตุ : กรุณาชำระเงินภายในวันที่ 5 ของทุกเดือน หากเกินกำหนดแล้ว ท่านจะต้องเสียค่าปรับตามข้อกำหนดของสัญญา ปรับวันละ 50 บาท นับจาก วันที่ 6 - วันที่ชำระ\n' +
@@ -415,7 +411,7 @@
       '• ขอความกรุณา ห้ามกวาดผง เศษขยะ เส้นผม และอื่น ๆ ออกบริเวณระเบียงหน้าห้อง';
 
     const STATE = {
-      uid: INITIAL_UID || localStorage.getItem('rr_uid') || '',
+      uid: localStorage.getItem('rr_uid') || '',
       adminPin: sessionStorage.getItem('rr_admin_pin') || '',
       isAdmin: false,
       settings: {},
@@ -449,20 +445,6 @@
       el.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl text-xs font-semibold text-white shadow-lg ' + (isErr ? 'bg-rose-600' : 'bg-emerald-600');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
-    }
-
-    function getCurrentPublicUrl() {
-      if (/^https?:\/\//i.test(location.origin) && location.hostname.indexOf('script.googleusercontent.com') === -1) {
-        return location.origin + location.pathname;
-      }
-      return '';
-    }
-
-    function fillCurrentWebUrl() {
-      const url = getCurrentPublicUrl();
-      if (!url) return showToast('ไม่พบ URL สาธารณะของหน้านี้ กรุณาวางลิงก์ GitHub Pages เอง', true);
-      document.getElementById('set_WEB_APP_URL').value = url;
-      showToast('ดึงลิงก์เว็บปัจจุบันแล้ว กดบันทึกด้านล่างเพื่อใช้งาน');
     }
 
     function fileToBase64(file) {
@@ -738,6 +720,82 @@
       return dataUri.split(',')[1];
     }
 
+    // ==================== GAS & LIFF HELPERS ====================
+
+    function parseLiffStateParams(stateStr) {
+      const s = String(stateStr || '');
+      const qIdx = s.indexOf('?');
+      return new URLSearchParams(qIdx > -1 ? s.slice(qIdx) : s);
+    }
+
+    function readUrlParamsAsync() {
+      return new Promise(resolve => {
+        const direct = new URLSearchParams(location.search);
+        const liffState = parseLiffStateParams(direct.get('liff.state'));
+        let view = direct.get('view') || liffState.get('view') || '';
+        let uid  = direct.get('uid')  || liffState.get('uid')  || '';
+
+        if (window.google && google.script && google.script.url) {
+          try {
+            google.script.url.getLocation(loc => {
+              const p = (loc && loc.parameter) || {};
+              const ls = parseLiffStateParams(p['liff.state']);
+              view = p.view || ls.get('view') || view || 'public';
+              uid  = p.uid  || ls.get('uid')  || uid  || '';
+              resolve({ view, uid });
+            });
+            return;
+          } catch (_) {}
+        }
+        resolve({ view: view || 'public', uid });
+      });
+    }
+
+    function updateTenantLineStatus() {
+      const box = document.getElementById('tenantLineStatus');
+      if (!box) return;
+      const isRealLine = Boolean(STATE.uid && /^U[0-9a-fA-F]{16,}$/.test(String(STATE.uid).trim()));
+      if (isRealLine) {
+        box.innerHTML = '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">✅ เชื่อมต่อบัญชี LINE แล้ว พร้อมยืนยันเลขห้องเพื่อรับบิล</div>';
+      } else {
+        box.innerHTML = '<button type="button" onclick="loginWithLiff()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs">💬 เข้าสู่ระบบด้วย LINE (ผ่าน LIFF)</button>' +
+          '<div class="text-[11px] text-slate-500 mt-1 text-center">แนะนำให้เข้าสู่ระบบด้วย LINE ก่อนผูกห้อง เพื่อให้รับการ์ดแจ้งหนี้ได้</div>';
+      }
+    }
+
+    async function loginWithLiff() {
+      const liffId = String(STATE.settings.LIFF_ID || '').trim();
+      if (!liffId || liffId === 'YOUR_LIFF_ID') {
+        return showToast('ยังไม่ได้ตั้งค่า LIFF_ID ในชีต Settings', true);
+      }
+      const liffUrl = 'https://liff.line.me/' + encodeURIComponent(liffId) + '?view=tenant';
+      if (window.google && google.script && google.script.run) {
+        window.open(liffUrl, '_top');
+        return;
+      }
+      try {
+        if (!window.liff) {
+          window.open(liffUrl, '_top');
+          return;
+        }
+        await liff.init({ liffId });
+        if (!liff.isLoggedIn()) {
+          liff.login({ redirectUri: liffUrl });
+          return;
+        }
+        const prof = await liff.getProfile();
+        if (prof && prof.userId) {
+          STATE.uid = prof.userId;
+          localStorage.setItem('rr_uid', prof.userId);
+          updateTenantLineStatus();
+          showToast('เชื่อมต่อบัญชี LINE สำเร็จ');
+          loadTenantDashboard();
+        }
+      } catch (_) {
+        window.open(liffUrl, '_top');
+      }
+    }
+
     // ==================== INITIALIZATION ====================
 
     async function initApp() {
@@ -745,6 +803,12 @@
       const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       document.getElementById('meterMonth').value = ym;
       document.getElementById('dashMonth').value = ym;
+
+      const params = await readUrlParamsAsync();
+      if (params.uid) {
+        STATE.uid = params.uid;
+        localStorage.setItem('rr_uid', params.uid);
+      }
 
       showLoader('กำลังเชื่อมต่อระบบและโหลดข้อมูลหอพัก...');
       try {
@@ -785,7 +849,7 @@
 
         renderPublicNews();
         renderPublicRooms();
-        switchMainView(INITIAL_VIEW);
+        switchMainView(params.view || 'public');
       } catch (err) {
         showToast(err.message, true);
       } finally {
@@ -868,6 +932,7 @@
       if (!STATE.uid) {
         document.getElementById('tenantBindBox').classList.remove('hidden');
         document.getElementById('tenantDashBox').classList.add('hidden');
+        updateTenantLineStatus();
         return;
       }
       showLoader('กำลังโหลดข้อมูลผู้เช่า...');
@@ -876,6 +941,7 @@
         if (!data.bound) {
           document.getElementById('tenantBindBox').classList.remove('hidden');
           document.getElementById('tenantDashBox').classList.add('hidden');
+          updateTenantLineStatus();
           return;
         }
         STATE.tenantData = data;
@@ -1411,17 +1477,12 @@
         const s = d.settings || {};
         ['PROPERTY_NAME', 'RECEIPT_PHONE', 'RECEIPT_ADDRESS', 'RECEIPT_TAX_ID', 'RECEIPT_RECEIVER',
          'ELEC_RATE', 'WATER_RATE', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'RECEIPT_NOTE',
-         'LIFF_ID', 'WEB_APP_URL'
+         'LIFF_ID', 'GAS_WEB_APP_URL'
         ].forEach(k => {
           const el = document.getElementById('set_' + k);
           if (el) el.value = s[k] || '';
         });
 
-        // ถ้ายังไม่ได้ตั้ง WEB_APP_URL ให้เติมลิงก์ GitHub Pages ปัจจุบันให้อัตโนมัติ
-        const webUrlEl = document.getElementById('set_WEB_APP_URL');
-        if (webUrlEl && !webUrlEl.value) {
-          webUrlEl.value = getCurrentPublicUrl();
-        }
         document.getElementById('set_LINE_CHANNEL_ACCESS_TOKEN').value = '';
         document.getElementById('set_ADMIN_PIN').value = '';
 
@@ -1546,7 +1607,7 @@
         const payload = {};
         ['PROPERTY_NAME', 'RECEIPT_PHONE', 'RECEIPT_ADDRESS', 'RECEIPT_TAX_ID', 'RECEIPT_RECEIVER',
          'ELEC_RATE', 'WATER_RATE', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'RECEIPT_NOTE',
-         'LIFF_ID', 'WEB_APP_URL'
+         'LIFF_ID', 'GAS_WEB_APP_URL'
         ].forEach(k => {
           const el = document.getElementById('set_' + k);
           if (el) payload[k] = el.value.trim();
