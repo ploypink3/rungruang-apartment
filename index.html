@@ -775,12 +775,11 @@
     const CONFIG = {
       LIFF_ID: '2013238795-9man2PVn',
       GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbybTSq6NB2m-ncLddw64uL0TVQA7L6z0uxcorr1ahY70g3EfW2PuYyOSyy8aKGHgOw6jg/exec' // 
-    };
 
     const RAW_VIEW = '<?= initialView ?>';
     const RAW_UID  = '<?= initialUid ?>';
-    const INITIAL_VIEW = RAW_VIEW.startsWith('<?') ? (new URLSearchParams(location.search).get('view') || 'public') : RAW_VIEW;
-    const INITIAL_UID  = RAW_UID.startsWith('<?') ? (new URLSearchParams(location.search).get('uid') || '') : RAW_UID;
+    const INITIAL_VIEW = RAW_VIEW.startsWith('<' + '?') ? (new URLSearchParams(location.search).get('view') || 'public') : RAW_VIEW;
+    const INITIAL_UID  = RAW_UID.startsWith('<' + '?') ? (new URLSearchParams(location.search).get('uid') || '') : RAW_UID;
 
     const DEFAULT_RUNGRUANG_NOTE =
       'หมายเหตุ : กรุณาชำระเงินภายในวันที่ 5 ของทุกเดือน หากเกินกำหนดแล้ว ท่านจะต้องเสียค่าปรับตามข้อกำหนดของสัญญา ปรับวันละ 50 บาท นับจาก วันที่ 6 - วันที่ชำระ\n' +
