@@ -139,13 +139,16 @@
       </div>
 
       <div id="adminMainWrap" class="hidden space-y-4">
-        <div class="flex flex-wrap gap-1.5 text-xs">
-          <button onclick="switchAdminTab('meters')"      id="adtab-meters"      class="px-3 py-2 rounded-xl border bg-white font-semibold">⚡ จดมิเตอร์ & ออกใบแจ้งหนี้</button>
-          <button onclick="switchAdminTab('overview')"    id="adtab-overview"    class="px-3 py-2 rounded-xl border bg-white font-semibold">📊 ภาพรวม & บัญชี</button>
-          <button onclick="switchAdminTab('payments')"    id="adtab-payments"    class="px-3 py-2 rounded-xl border bg-white font-semibold">💸 ตรวจสลิป & การจอง</button>
-          <button onclick="switchAdminTab('rooms')"       id="adtab-rooms"       class="px-3 py-2 rounded-xl border bg-white font-semibold">🏠 ห้องพัก & ผู้เช่า</button>
-          <button onclick="switchAdminTab('maintenance')" id="adtab-maintenance" class="px-3 py-2 rounded-xl border bg-white font-semibold">🔧 แจ้งซ่อม</button>
-          <button onclick="switchAdminTab('settings')"    id="adtab-settings"    class="px-3 py-2 rounded-xl border bg-white font-semibold">⚙️ ตั้งค่า & ลายเซ็น</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="switchAdminTab('meters')"      id="adtab-meters"      class="px-3 py-2 rounded-xl border bg-white font-semibold">⚡ จดมิเตอร์ & ออกใบแจ้งหนี้</button>
+            <button onclick="switchAdminTab('overview')"    id="adtab-overview"    class="px-3 py-2 rounded-xl border bg-white font-semibold">📊 ภาพรวม & บัญชี</button>
+            <button onclick="switchAdminTab('payments')"    id="adtab-payments"    class="px-3 py-2 rounded-xl border bg-white font-semibold">💸 ตรวจสลิป & การจอง</button>
+            <button onclick="switchAdminTab('rooms')"       id="adtab-rooms"       class="px-3 py-2 rounded-xl border bg-white font-semibold">🏠 ห้องพัก & ผู้เช่า</button>
+            <button onclick="switchAdminTab('maintenance')" id="adtab-maintenance" class="px-3 py-2 rounded-xl border bg-white font-semibold">🔧 แจ้งซ่อม</button>
+            <button onclick="switchAdminTab('settings')"    id="adtab-settings"    class="px-3 py-2 rounded-xl border bg-white font-semibold">⚙️ ตั้งค่า & ลายเซ็น</button>
+          </div>
+          <button onclick="refreshCurrentAdminTab()" class="px-3 py-2 rounded-xl border bg-white hover:bg-slate-50 text-slate-600 font-semibold">🔄 รีเฟรช</button>
         </div>
 
         <!-- TAB: METERS -->
@@ -414,6 +417,7 @@
       uid: localStorage.getItem('rr_uid') || '',
       adminPin: sessionStorage.getItem('rr_admin_pin') || '',
       isAdmin: false,
+      activeAdminTab: 'meters',
       settings: {},
       rooms: [],
       news: [],
@@ -945,6 +949,8 @@
           return;
         }
         STATE.tenantData = data;
+        if (data.paymentQrDataUri) STATE.settings.PAYMENT_QR_DATA_URI = data.paymentQrDataUri;
+
         document.getElementById('tenantBindBox').classList.add('hidden');
         document.getElementById('tenantDashBox').classList.remove('hidden');
         document.getElementById('tnHeaderName').textContent = data.tenant.FullName;
@@ -1051,7 +1057,7 @@
       if (STATE.isAdmin) {
         document.getElementById('adminPinGate').classList.add('hidden');
         document.getElementById('adminMainWrap').classList.remove('hidden');
-        switchAdminTab('meters');
+        switchAdminTab(STATE.activeAdminTab || 'meters');
       } else {
         document.getElementById('adminPinGate').classList.remove('hidden');
         document.getElementById('adminMainWrap').classList.add('hidden');
@@ -1073,11 +1079,21 @@
     }
 
     function switchAdminTab(tab) {
+      STATE.activeAdminTab = tab;
       ['meters', 'overview', 'payments', 'rooms', 'maintenance', 'settings'].forEach(t => {
         document.getElementById('adsec-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('adtab-' + t).classList.toggle('adtab-active', t === tab);
       });
-      if (tab === 'meters') loadMeterGrid();
+      // โหลดเฉพาะครั้งแรกที่ยังไม่มีข้อมูล สลับแท็บครั้งถัดไปทำงานทันทีไม่ต้องรอ
+      if (tab === 'meters') {
+        if (!STATE.meterData) loadMeterGrid();
+      } else {
+        if (!STATE.adminData) loadAdminDashboard();
+      }
+    }
+
+    function refreshCurrentAdminTab() {
+      if (STATE.activeAdminTab === 'meters') loadMeterGrid();
       else loadAdminDashboard();
     }
 
@@ -1213,6 +1229,7 @@
       showLoader('กำลังยกเลิกบิล...');
       try {
         await callApi('cancelInvoice', { invoiceId });
+        STATE.adminData = null;
         showToast('ยกเลิกบิลเรียบร้อย สามารถกรอกมิเตอร์ใหม่ได้');
         loadMeterGrid();
       } catch (err) { showToast(err.message, true); }
@@ -1400,6 +1417,7 @@
         box.innerHTML = html;
         box.classList.remove('hidden');
 
+        STATE.adminData = null;
         showToast(errors.length ? `เสร็จสิ้น (สำเร็จ ${results.length}, ผิดพลาด ${errors.length})` : `สร้าง PDF และส่งใบแจ้งหนี้ครบ ${results.length} ห้องแล้ว!`);
         loadMeterGrid();
       } catch (err) { showToast(err.message, true); }
@@ -1549,15 +1567,23 @@
     async function approvePayment(paymentId) {
       if (!confirm('ยืนยันอนุมัติสลิปนี้?')) return;
       showLoader('กำลังอนุมัติ...');
-      try { await callApi('approvePayment', { paymentId }); showToast('อนุมัติเรียบร้อย'); loadAdminDashboard(); }
-      catch (err) { showToast(err.message, true); }
+      try {
+        await callApi('approvePayment', { paymentId });
+        STATE.meterData = null;
+        showToast('อนุมัติเรียบร้อย');
+        loadAdminDashboard();
+      } catch (err) { showToast(err.message, true); }
       finally { hideLoader(); }
     }
 
     async function approveBooking(bookingId) {
       showLoader('กำลังยืนยันการจอง...');
-      try { await callApi('approveBooking', { bookingId }); showToast('ยืนยันจองเรียบร้อย'); loadAdminDashboard(); }
-      catch (err) { showToast(err.message, true); }
+      try {
+        await callApi('approveBooking', { bookingId });
+        STATE.meterData = null;
+        showToast('ยืนยันจองเรียบร้อย');
+        loadAdminDashboard();
+      } catch (err) { showToast(err.message, true); }
       finally { hideLoader(); }
     }
 
@@ -1565,6 +1591,7 @@
       showLoader('กำลังบันทึก...');
       try {
         await callApi('updateRoom', { roomId, baseRent, deposit, status: document.getElementById('rmst_' + roomId).value });
+        STATE.meterData = null;
         showToast('อัปเดตสถานะห้องแล้ว');
       } catch (err) { showToast(err.message, true); }
       finally { hideLoader(); }
@@ -1586,6 +1613,7 @@
           initWater: document.getElementById('tnNewWater').value,
           initElec: document.getElementById('tnNewElec').value
         });
+        STATE.meterData = null;
         showToast('บันทึกผู้เช่าห้อง ' + roomId + ' เรียบร้อย');
         loadAdminDashboard();
       } catch (err) { showToast(err.message, true); }
@@ -1626,6 +1654,7 @@
         await callApi('saveSettings', payload);
         STATE.pendingSigBase64 = '';
         STATE.pendingQrBase64 = '';
+        STATE.meterData = null;
         showToast('บันทึกการตั้งค่าและเชื่อมต่อ LINE เรียบร้อย!');
         loadAdminDashboard();
       } catch (err) { showToast(err.message, true); }
