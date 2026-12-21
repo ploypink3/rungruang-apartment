@@ -27,7 +27,7 @@
 </head>
 <body class="min-h-screen pb-14">
 
-  <!-- Off-screen Host สำหรับแปลงใบแจ้งหนี้ / ใบเสร็จเป็น PDF ความละเอียดสูง -->
+  <!-- Off-screen Host สำหรับแปลงใบแจ้งหนี้ / ใบเสร็จรับเงินเป็น PDF ความละเอียดสูง -->
   <div id="pdfRenderHost"></div>
 
   <!-- Top Navigation -->
@@ -313,8 +313,12 @@
                   <input id="set_LIFF_ID" placeholder="เช่น 200xxxxxxx-xxxxxxxx" class="w-full border rounded-xl px-3 py-2 mt-1 bg-white">
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="font-semibold text-slate-700">LINE User ID แอดมิน (รับแจ้งเตือนเมื่อผู้เช่าส่งสลิป คั่นด้วยเครื่องหมายจุลภาค)</label>
-                  <input id="set_ADMIN_LINE_UIDS" placeholder="เช่น Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" class="w-full border rounded-xl px-3 py-2 mt-1 bg-white">
+                  <label class="font-semibold text-slate-700">LINE User ID แอดมิน (รับแจ้งเตือนครบทุกส่วน คั่นด้วยจุลภาค)</label>
+                  <div class="flex flex-wrap gap-2 mt-1">
+                    <input id="set_ADMIN_LINE_UIDS" placeholder="เช่น Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" class="flex-1 min-w-[220px] border rounded-xl px-3 py-2 bg-white">
+                    <button type="button" onclick="testAdminLineNotify()" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-semibold whitespace-nowrap">🔔 ทดสอบส่งเข้า LINE แอดมิน</button>
+                  </div>
+                  <div class="text-[11px] text-slate-500 mt-1">* หากเพิ่งแก้ไข Token หรือ UID กรุณากด "บันทึกการตั้งค่าทั้งหมด" ด้านล่างก่อนกดทดสอบ</div>
                 </div>
               </div>
             </div>
@@ -406,6 +410,8 @@
 
   <script>
     // ==================== CONFIGURATION ====================
+    // สำหรับ GitHub Pages / LIFF: ใส่ URL ของ Web App จาก Google Apps Script ที่ลงท้ายด้วย /exec
+    // (เมื่อรันบน Google Apps Script โดยตรง ระบบจะใช้ google.script.run อัตโนมัติ ไม่ต้องแก้บรรทัดนี้)
     const EXTERNAL_GAS_URL = 'https://script.google.com/macros/s/AKfycbybTSq6NB2m-ncLddw64uL0TVQA7L6z0uxcorr1ahY70g3EfW2PuYyOSyy8aKGHgOw6jg/exec';
 
     const DEFAULT_RUNGRUANG_NOTE =
@@ -441,7 +447,11 @@
     let PREVIEW_QUEUE = [];
     let PREVIEW_IDX = 0;
 
-    // ==================== UTILITIES & FAST API ====================
+    // ==================== UTILITIES & DUAL-MODE API (GAS + GITHUB) ====================
+
+    function isGasRuntime() {
+      return Boolean(window.google && google.script && google.script.run);
+    }
 
     function fmtNum(n) { return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function fmtInt(n) { return Number(n || 0).toLocaleString('th-TH'); }
@@ -561,7 +571,7 @@
         _knownQrId: STATE.assetCache.qrId || ''
       });
       return new Promise((resolve, reject) => {
-        if (window.google && google.script && google.script.run) {
+        if (isGasRuntime()) {
           google.script.run
             .withSuccessHandler(res => (res && res.ok) ? resolve(res.data) : reject(new Error((res && res.error) || 'Server Error')))
             .withFailureHandler(err => reject(new Error(err.message || String(err))))
@@ -576,7 +586,7 @@
           .then(async r => {
             const text = await r.text();
             try { return JSON.parse(text); }
-            catch (_) { throw new Error('เชื่อมต่อ Google Apps Script ไม่ได้ (กรุณาเช็กสิทธิ์ Deploy เป็น "ทุกคน")'); }
+            catch (_) { throw new Error('เชื่อมต่อ Google Apps Script ไม่ได้ (กรุณาเช็ก URL และสิทธิ์ Deploy เป็น "ทุกคน")'); }
           })
           .then(res => (res && res.ok) ? resolve(res.data) : reject(new Error((res && res.error) || 'API Error')))
           .catch(reject);
@@ -661,7 +671,6 @@
       };
     }
 
-    // รองรับทั้ง docType = 'invoice' (ใบแจ้งหนี้) และ 'receipt' (ใบเสร็จรับเงิน)
     function buildDocumentCardHtml(item, settings, forPdf, docType) {
       const isReceipt = (docType === 'receipt');
       const s = syncAssetsFromSettings(Object.assign({}, STATE.settings || {}, settings || {}));
@@ -861,7 +870,7 @@
         return showToast('ยังไม่ได้ตั้งค่า LIFF_ID ในชีต Settings', true);
       }
       const liffUrl = 'https://liff.line.me/' + encodeURIComponent(liffId) + '?view=tenant';
-      if (window.google && google.script && google.script.run) {
+      if (isGasRuntime()) {
         window.open(liffUrl, '_top');
         return;
       }
@@ -917,7 +926,7 @@
         localStorage.setItem('rr_uid', params.uid);
       }
 
-      // แสดงข้อมูลจากแคชทันที (เปิดหน้าเว็บใน < 0.1 วินาที)
+      // แสดงข้อมูลจากแคชทันที (Instant Load) แล้วอัปเดตข้อมูลสดในพื้นหลัง
       let hadCache = false;
       try {
         const cached = JSON.parse(localStorage.getItem('rr_public_init_v2') || 'null');
@@ -930,9 +939,8 @@
       if (!hadCache) showLoader('กำลังเชื่อมต่อระบบและโหลดข้อมูลหอพัก...');
 
       try {
-        // ถ้ามี LIFF_ID ในแคช ลองดึง LINE UID ก่อนยิง getPublicInit จะได้ไม่ต้องยิงซ้ำ 2 รอบ
         const cachedLiffId = String(STATE.settings.LIFF_ID || '').trim();
-        if (window.liff && cachedLiffId && cachedLiffId !== 'YOUR_LIFF_ID') {
+        if (!isGasRuntime() && window.liff && cachedLiffId && cachedLiffId !== 'YOUR_LIFF_ID') {
           try {
             await liff.init({ liffId: cachedLiffId });
             if (liff.isLoggedIn()) {
@@ -949,7 +957,7 @@
         applyPublicInitData(data);
 
         const freshLiffId = String(STATE.settings.LIFF_ID || '').trim();
-        if (window.liff && freshLiffId && freshLiffId !== 'YOUR_LIFF_ID' && freshLiffId !== cachedLiffId) {
+        if (!isGasRuntime() && window.liff && freshLiffId && freshLiffId !== 'YOUR_LIFF_ID' && freshLiffId !== cachedLiffId) {
           try {
             await liff.init({ liffId: freshLiffId });
             if (liff.isLoggedIn()) {
@@ -1562,8 +1570,6 @@
       try {
         const res = await callApi('approvePayment', { paymentId });
         let receiptSummary = { receiptNo: res.receiptNo, viewUrl: '', lineSent: false };
-        let pdfBase64 = '';
-        let fileName = `ใบเสร็จรับเงิน_${res.receiptNo || paymentId}.pdf`;
 
         if (res.invoice) {
           const s = syncAssetsFromSettings(Object.assign({}, STATE.settings, res.settings || {}));
@@ -1571,9 +1577,9 @@
 
           showLoader(`ขั้นตอนที่ 2/3: กำลังสร้างใบเสร็จรับเงิน PDF ห้อง ${res.invoice.RoomID}...`);
           const docItem = buildDocItemFromServerInvoice(res.invoice, res.tenant, s, res.receiptNo, res.paidAt);
-          pdfBase64 = await renderDocumentToPdfBase64(docItem, s, 'receipt');
+          const pdfBase64 = await renderDocumentToPdfBase64(docItem, s, 'receipt');
 
-          showLoader(`ขั้นตอนที่ 3/3: กำลังบันทึกใบเสร็จลง Drive และแจ้งเตือน LINE ผู้เช่า...`);
+          showLoader('ขั้นตอนที่ 3/3: กำลังบันทึกใบเสร็จลง Drive และแจ้งเตือน LINE...');
           receiptSummary = await callApi('saveReceiptAndNotify', {
             paymentId: paymentId,
             invoiceId: res.invoiceId,
@@ -1581,7 +1587,6 @@
             paidAt: res.paidAt,
             pdfBase64: pdfBase64
           });
-          fileName = receiptSummary.fileName || fileName;
         }
 
         const banner = document.getElementById('lastReceiptBanner');
@@ -1844,6 +1849,26 @@
         loadAdminDashboard();
       } catch (err) { showToast(err.message, true); }
       finally { hideLoader(); }
+    }
+
+    async function testAdminLineNotify() {
+      const savedUids = (STATE.adminData && STATE.adminData.settings && STATE.adminData.settings.ADMIN_LINE_UIDS) || '';
+      const inputUids = document.getElementById('set_ADMIN_LINE_UIDS').value.trim();
+      const unsavedToken = document.getElementById('set_LINE_CHANNEL_ACCESS_TOKEN').value.trim();
+
+      if (unsavedToken || inputUids !== savedUids.trim()) {
+        return showToast('กรุณากด "💾 บันทึกการตั้งค่าทั้งหมด" ก่อนทดสอบส่งครับ', true);
+      }
+
+      showLoader('กำลังทดสอบส่งแจ้งเตือนเข้า LINE แอดมิน...');
+      try {
+        const res = await callApi('testAdminLine', {});
+        showToast(`ส่งทดสอบเข้า LINE แอดมินสำเร็จ ${res.sent}/${res.total} บัญชี!`);
+      } catch (err) {
+        alert('ส่งทดสอบไม่สำเร็จ:\n' + err.message);
+      } finally {
+        hideLoader();
+      }
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
