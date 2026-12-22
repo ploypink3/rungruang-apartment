@@ -1738,15 +1738,161 @@
     }
 
     // ==================== ADMIN: METER GRID ====================
+    const WATER_PREV_KEYS = [
+      'waterPrev', 'WaterPrev', 'prevWater', 'PrevWater',
+      'lastWater', 'LastWater', 'waterOld', 'WaterOld', 'oldWater', 'OldWater',
+      'initWater', 'InitWater', 'waterStart', 'WaterStart',
+      'waterMeter', 'WaterMeter', 'lastWaterMeter', 'LastWaterMeter',
+      'water_prev', 'prev_water'
+    ];
+    const ELEC_PREV_KEYS = [
+      'elecPrev', 'ElecPrev', 'prevElec', 'PrevElec',
+      'lastElec', 'LastElec', 'elecOld', 'ElecOld', 'oldElec', 'OldElec',
+      'initElec', 'InitElec', 'elecStart', 'ElecStart',
+      'elecMeter', 'ElecMeter', 'lastElecMeter', 'LastElecMeter',
+      'elec_prev', 'prev_elec'
+    ];
+    const WATER_CURR_KEYS = [
+      'waterCurr', 'WaterCurr', 'currWater', 'CurrWater',
+      'currentWater', 'CurrentWater', 'waterNew', 'WaterNew',
+      'newWater', 'NewWater', 'water_curr', 'curr_water'
+    ];
+    const ELEC_CURR_KEYS = [
+      'elecCurr', 'ElecCurr', 'currElec', 'CurrElec',
+      'currentElec', 'CurrentElec', 'elecNew', 'ElecNew',
+      'newElec', 'NewElec', 'elec_curr', 'curr_elec'
+    ];
+
+    function parseMeterNum(val) {
+      if (val === undefined || val === null || val === '') return null;
+      const cleaned = typeof val === 'string' ? val.replace(/,/g, '').trim() : val;
+      if (cleaned === '') return null;
+      const num = Number(cleaned);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function pickMeterField(obj, keys, preferPositive) {
+      if (!obj || typeof obj !== 'object') return null;
+      let fallback = null;
+      for (let i = 0; i < keys.length; i++) {
+        const v = parseMeterNum(obj[keys[i]]);
+        if (v !== null) {
+          if (!preferPositive || v > 0) return v;
+          if (fallback === null) fallback = v;
+        }
+      }
+      const lowerMap = {};
+      Object.keys(obj).forEach(k => { lowerMap[k.toLowerCase()] = obj[k]; });
+      for (let i = 0; i < keys.length; i++) {
+        const v = parseMeterNum(lowerMap[keys[i].toLowerCase()]);
+        if (v !== null) {
+          if (!preferPositive || v > 0) return v;
+          if (fallback === null) fallback = v;
+        }
+      }
+      return fallback;
+    }
+
+    function getPrevBillingMonth(ym, monthsBack) {
+      const parts = String(ym || '').split('-');
+      if (parts.length !== 2) return '';
+      const y = Number(parts[0]);
+      const m = Number(parts[1]);
+      if (!y || !m) return '';
+      const d = new Date(y, m - 1 - monthsBack, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    async function hydrateMeterGridPrevReadings(rows, billingMonth) {
+      if (!Array.isArray(rows) || !rows.length) return;
+
+      // 1. แปลงค่ามิเตอร์จากแถวข้อมูลปัจจุบัน (รองรับชื่อฟิลด์หลายรูปแบบจาก Google Sheet)
+      rows.forEach(r => {
+        if (r.roomId === undefined && r.RoomID !== undefined) r.roomId = r.RoomID;
+        const wPrev = pickMeterField(r, WATER_PREV_KEYS, true);
+        const ePrev = pickMeterField(r, ELEC_PREV_KEYS, true);
+        const wCurr = pickMeterField(r, WATER_CURR_KEYS, false);
+        const eCurr = pickMeterField(r, ELEC_CURR_KEYS, false);
+        r.waterPrev = wPrev !== null ? wPrev : 0;
+        r.elecPrev = ePrev !== null ? ePrev : 0;
+        r.waterCurr = wCurr !== null ? wCurr : '';
+        r.elecCurr = eCurr !== null ? eCurr : '';
+      });
+
+      // 2. สำรองจากข้อมูลห้องพักใน STATE.rooms / STATE.adminData.rooms (เฉพาะห้องที่ยังไม่ล็อกและค่ายังเป็น 0)
+      const roomMap = {};
+      const roomSources = []
+        .concat(Array.isArray(STATE.rooms) ? STATE.rooms : [])
+        .concat(STATE.adminData && Array.isArray(STATE.adminData.rooms) ? STATE.adminData.rooms : []);
+      roomSources.forEach(rm => {
+        const key = String(rm.RoomID ?? rm.roomId ?? '').trim();
+        if (key) roomMap[key] = Object.assign({}, roomMap[key] || {}, rm);
+      });
+
+      rows.forEach(r => {
+        if (r.isLocked) return;
+        const rm = roomMap[String(r.roomId ?? '').trim()];
+        if (!rm) return;
+        if (Number(r.waterPrev) <= 0) {
+          const wFromRoom = pickMeterField(rm, WATER_PREV_KEYS.concat(WATER_CURR_KEYS), true);
+          if (wFromRoom !== null && wFromRoom > 0) r.waterPrev = wFromRoom;
+        }
+        if (Number(r.elecPrev) <= 0) {
+          const eFromRoom = pickMeterField(rm, ELEC_PREV_KEYS.concat(ELEC_CURR_KEYS), true);
+          if (eFromRoom !== null && eFromRoom > 0) r.elecPrev = eFromRoom;
+        }
+      });
+
+      // 3. หากห้องที่มีผู้เช่าและยังไม่ล็อกยังไม่มีเลขมิเตอร์เก่า ให้ดึงมิเตอร์ล่าสุดจากรอบบิลก่อนหน้า (ย้อนหลังสูงสุด 3 เดือน)
+      const needsPrevLookup = () => rows.some(r => !r.isLocked && r.roomStatus === 'มีผู้เช่า' && (Number(r.waterPrev) <= 0 || Number(r.elecPrev) <= 0));
+      if (!needsPrevLookup() || !billingMonth) return;
+
+      for (let back = 1; back <= 3; back++) {
+        if (!needsPrevLookup()) break;
+        const prevYm = getPrevBillingMonth(billingMonth, back);
+        if (!prevYm) break;
+        try {
+          const prevRes = await callApi('getMeterGrid', { billingMonth: prevYm });
+          if (!prevRes || !Array.isArray(prevRes.rows)) continue;
+          const prevMap = {};
+          prevRes.rows.forEach(pr => {
+            const key = String(pr.roomId ?? pr.RoomID ?? '').trim();
+            if (key) prevMap[key] = pr;
+          });
+          rows.forEach(r => {
+            if (r.isLocked || r.roomStatus !== 'มีผู้เช่า') return;
+            const pr = prevMap[String(r.roomId ?? '').trim()];
+            if (!pr) return;
+            if (Number(r.waterPrev) <= 0) {
+              const prevWCurr = pickMeterField(pr, WATER_CURR_KEYS, true);
+              const prevWPrev = pickMeterField(pr, WATER_PREV_KEYS, true);
+              if (prevWCurr !== null && prevWCurr > 0) r.waterPrev = prevWCurr;
+              else if (prevWPrev !== null && prevWPrev > 0) r.waterPrev = prevWPrev;
+            }
+            if (Number(r.elecPrev) <= 0) {
+              const prevECurr = pickMeterField(pr, ELEC_CURR_KEYS, true);
+              const prevEPrev = pickMeterField(pr, ELEC_PREV_KEYS, true);
+              if (prevECurr !== null && prevECurr > 0) r.elecPrev = prevECurr;
+              else if (prevEPrev !== null && prevEPrev > 0) r.elecPrev = prevEPrev;
+            }
+          });
+        } catch (_) {
+          break;
+        }
+      }
+    }
+
     async function loadMeterGrid() {
       showLoader('กำลังโหลดตารางมิเตอร์...');
       try {
+        const billingMonth = document.getElementById('meterMonth').value;
         const res = await callApi('getMeterGrid', {
-          billingMonth: document.getElementById('meterMonth').value
+          billingMonth: billingMonth
         });
         if (!res || !Array.isArray(res.rows)) {
           throw new Error('ไม่ได้รับข้อมูลตารางมิเตอร์จากเซิร์ฟเวอร์');
         }
+        await hydrateMeterGridPrevReadings(res.rows, billingMonth);
         STATE.meterData = res;
         if (res.settings) {
           STATE.settings = syncAssetsFromSettings(Object.assign({}, STATE.settings, res.settings));
@@ -1771,6 +1917,10 @@
       document.getElementById('meterGridBody').innerHTML = md.rows.map((r, idx) => {
         const disabled = r.isLocked || r.roomStatus !== 'มีผู้เช่า';
         const rowBg = r.isLocked ? 'bg-emerald-50/40' : (r.roomStatus !== 'มีผู้เช่า' ? 'bg-slate-50 text-slate-400' : '');
+        const wPrevDisp = (r.waterPrev !== undefined && r.waterPrev !== null && r.waterPrev !== '') ? r.waterPrev : 0;
+        const ePrevDisp = (r.elecPrev !== undefined && r.elecPrev !== null && r.elecPrev !== '') ? r.elecPrev : 0;
+        const wCurrVal = (r.waterCurr !== undefined && r.waterCurr !== null) ? r.waterCurr : '';
+        const eCurrVal = (r.elecCurr !== undefined && r.elecCurr !== null) ? r.elecCurr : '';
         return `
           <tr data-idx="${idx}" class="${rowBg}">
             <td class="p-2.5 text-center"><input type="checkbox" class="mt-chk w-4 h-4" ${(!disabled && r.roomStatus === 'มีผู้เช่า') ? 'checked' : ''} ${disabled ? 'disabled' : ''}></td>
@@ -1780,16 +1930,16 @@
             </td>
             <td class="p-2.5 text-center">
               <div class="flex items-center justify-center gap-1.5">
-                <span class="text-slate-500 text-sm">${r.waterPrev}→</span>
-                <input type="number" step="any" class="mt-wcurr w-24 border rounded-lg px-2 py-1.5 text-right bg-white text-base" value="${r.waterCurr}" ${disabled ? 'disabled' : ''} oninput="recalcMeterRow(${idx})">
+                <span class="text-slate-500 text-sm">${wPrevDisp}→</span>
+                <input type="number" step="any" class="mt-wcurr w-24 border rounded-lg px-2 py-1.5 text-right bg-white text-base" value="${wCurrVal}" ${disabled ? 'disabled' : ''} oninput="recalcMeterRow(${idx})">
                 <label class="text-xs flex items-center gap-0.5" title="มิเตอร์วนรอบ"><input type="checkbox" class="mt-wro" ${r.waterRollover ? 'checked' : ''} ${disabled ? 'disabled' : ''} onchange="recalcMeterRow(${idx})">RO</label>
               </div>
               <div class="mt-wres text-xs sm:text-sm text-blue-700 mt-1">-</div>
             </td>
             <td class="p-2.5 text-center">
               <div class="flex items-center justify-center gap-1.5">
-                <span class="text-slate-500 text-sm">${r.elecPrev}→</span>
-                <input type="number" step="any" class="mt-ecurr w-24 border rounded-lg px-2 py-1.5 text-right bg-white text-base" value="${r.elecCurr}" ${disabled ? 'disabled' : ''} oninput="recalcMeterRow(${idx})">
+                <span class="text-slate-500 text-sm">${ePrevDisp}→</span>
+                <input type="number" step="any" class="mt-ecurr w-24 border rounded-lg px-2 py-1.5 text-right bg-white text-base" value="${eCurrVal}" ${disabled ? 'disabled' : ''} oninput="recalcMeterRow(${idx})">
                 <label class="text-xs flex items-center gap-0.5" title="มิเตอร์วนรอบ"><input type="checkbox" class="mt-ero" ${r.elecRollover ? 'checked' : ''} ${disabled ? 'disabled' : ''} onchange="recalcMeterRow(${idx})">RO</label>
               </div>
               <div class="mt-eres text-xs sm:text-sm text-amber-700 mt-1">-</div>
@@ -1833,8 +1983,8 @@
       const digits = Number(rawS.METER_DIGITS) || 4;
       const wRate = (md.settings && md.settings.WATER_RATE !== undefined && md.settings.WATER_RATE !== '') ? Number(md.settings.WATER_RATE) : 0;
       const eRate = (md.settings && md.settings.ELEC_RATE !== undefined && md.settings.ELEC_RATE !== '') ? Number(md.settings.ELEC_RATE) : 0;
-      const wPrev = Number(r.waterPrev || 0);
-      const ePrev = Number(r.elecPrev || 0);
+      const wPrev = parseMeterNum(r.waterPrev) ?? 0;
+      const ePrev = parseMeterNum(r.elecPrev) ?? 0;
       const baseRent = Number(r.baseRent || 0);
       let wCost = 0, eCost = 0;
 
@@ -1929,8 +2079,8 @@
       const digits = Number(rawS.METER_DIGITS) || 4;
       const wRate = (md.settings && md.settings.WATER_RATE !== undefined && md.settings.WATER_RATE !== '') ? Number(md.settings.WATER_RATE) : 0;
       const eRate = (md.settings && md.settings.ELEC_RATE !== undefined && md.settings.ELEC_RATE !== '') ? Number(md.settings.ELEC_RATE) : 0;
-      const wPrev = Number(r.waterPrev || 0);
-      const ePrev = Number(r.elecPrev || 0);
+      const wPrev = parseMeterNum(r.waterPrev) ?? 0;
+      const ePrev = parseMeterNum(r.elecPrev) ?? 0;
       const baseRent = Number(r.baseRent || 0);
 
       const wUnits = Number(wVal) >= wPrev ? Number(wVal) - wPrev : (wRo ? (Math.pow(10, digits) - wPrev) + Number(wVal) : -1);
@@ -1944,7 +2094,7 @@
       const dueDate = document.getElementById('meterDueDate').value;
 
       const items = [
-        { label: `ค่าไฟ (${wPrev >= 0 ? ePrev : 0} → ${eVal})`, qty: eUnits, unitPrice: eRate, amount: eCost },
+        { label: `ค่าไฟ (${ePrev} → ${eVal})`, qty: eUnits, unitPrice: eRate, amount: eCost },
         { label: `ค่าน้ำ (${wPrev} → ${wVal})`, qty: wUnits, unitPrice: wRate, amount: wCost },
         { label: `ค่าเช่ารายเดือน (ห้อง ${r.roomId})`, qty: 1, unitPrice: baseRent, amount: baseRent }
       ];
