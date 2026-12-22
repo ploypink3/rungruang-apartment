@@ -70,9 +70,10 @@
         </div>
       </div>
 
-      <div id="pubNewsWrap" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2">
+      <!-- ประกาศจากหอพัก (แสดงหน้าเว็บ) -->
+      <div id="pubNewsWrap" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 sm:p-5 shadow-sm space-y-2.5">
         <div class="font-bold text-amber-900 text-base sm:text-lg">📢 ประกาศจากหอพัก</div>
-        <div id="pubNewsList" class="text-sm sm:text-base text-amber-800 space-y-1.5"></div>
+        <div id="pubNewsList" class="text-sm sm:text-base text-amber-950 space-y-2.5"></div>
       </div>
 
       <!-- ข้อมูลรายวัน / รายเดือน & สิ่งอำนวยความสะดวก -->
@@ -119,7 +120,7 @@
       <div id="tenantBindBox" class="bg-white rounded-2xl p-6 shadow max-w-md mx-auto space-y-4">
         <h2 class="font-bold text-blue-900 text-xl">🔗 ยืนยันตัวตนผู้เช่า</h2>
         <div id="tenantLineStatus"></div>
-        <p class="text-sm sm:text-base text-slate-600">กรอกเลขห้องและเบอร์โทรศัพท์ที่ลงทะเบียนไว้กับหอพัก เพื่อดูบิล แนบสลิป และดาวน์โหลดใบเสร็จ</p>
+        <p class="text-sm sm:text-base text-slate-600">กรอกเลขห้องและเบอร์โทรศัพท์ที่ลงทะเบียนไว้กับหอพัก เพื่อดูบิล แนบสลิป รับประกาศ และดาวน์โหลดใบเสร็จ</p>
         <div class="space-y-3 text-base">
           <div>
             <label class="font-semibold text-slate-700">เลขห้อง</label>
@@ -204,6 +205,7 @@
             <button onclick="selectAdminTab('payments')"    id="adtab-payments"    class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>💸</span><span>ตรวจสลิป & ใบเสร็จ</span></button>
             <button onclick="selectAdminTab('rooms')"       id="adtab-rooms"       class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>🏠</span><span>ห้องพัก & ผู้เช่า</span></button>
             <button onclick="selectAdminTab('maintenance')" id="adtab-maintenance" class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>🔧</span><span>แจ้งซ่อม</span></button>
+            <button onclick="selectAdminTab('news')"        id="adtab-news"        class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>📢</span><span>ประกาศ & ส่ง LINE ลูกบ้าน</span></button>
             <button onclick="selectAdminTab('settings')"    id="adtab-settings"    class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>⚙️</span><span>ตั้งค่า รูปหอพัก & ลายเซ็น</span></button>
           </div>
           <div class="p-3 border-t bg-slate-50">
@@ -336,6 +338,42 @@
         <div id="adsec-maintenance" class="hidden bg-white rounded-2xl p-5 shadow space-y-3 text-sm sm:text-base">
           <h3 class="font-bold text-slate-800 text-lg">🔧 รายการแจ้งซ่อม</h3>
           <div id="adminMaintList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- TAB: NEWS & LINE BROADCAST -->
+        <div id="adsec-news" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl p-5 shadow space-y-3.5 text-sm sm:text-base">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-blue-900 text-lg">📢 สร้างประกาศหน้าเว็บ & ส่งเข้า LINE ลูกบ้าน</h3>
+              <span id="newsLineBoundBadge" class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold text-xs sm:text-sm">ลูกบ้านที่ผูก LINE: - คน</span>
+            </div>
+            <div class="space-y-3">
+              <div>
+                <label class="font-semibold text-slate-700">หัวข้อประกาศ</label>
+                <input id="newsTitle" type="text" placeholder="เช่น แจ้งปิดปรับปรุงระบบน้ำชั่วคราว / แจ้งวันเก็บขยะ" class="w-full border rounded-xl px-3.5 py-2.5 mt-1 text-base">
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700">รายละเอียดประกาศ</label>
+                <textarea id="newsContent" rows="4" placeholder="พิมพ์ข้อความรายละเอียดที่ต้องการแจ้งลูกบ้าน..." class="w-full border rounded-xl px-3.5 py-2.5 mt-1 text-base"></textarea>
+              </div>
+              <div class="flex flex-wrap gap-3">
+                <label class="flex items-center gap-2 px-3.5 py-2.5 bg-amber-50 border border-amber-200 rounded-xl cursor-pointer">
+                  <input id="newsActive" type="checkbox" checked class="w-4 h-4 accent-amber-600">
+                  <span class="font-semibold text-amber-900">🌐 แสดงประกาศบนหน้าเว็บ</span>
+                </label>
+                <label class="flex items-center gap-2 px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl cursor-pointer">
+                  <input id="newsSendLine" type="checkbox" checked class="w-4 h-4 accent-emerald-600">
+                  <span class="font-semibold text-emerald-800">💬 ส่งเข้า LINE ลูกบ้านทุกคนทันที</span>
+                </label>
+              </div>
+              <button type="button" onclick="submitNews()" class="px-6 py-3 bg-blue-900 hover:bg-blue-950 text-white rounded-xl font-semibold text-base shadow">📢 บันทึกประกาศ & ส่งแจ้งเตือน</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 shadow space-y-3 text-sm sm:text-base">
+            <h3 class="font-bold text-slate-800 text-lg">🗂️ รายการประกาศทั้งหมด</h3>
+            <div id="adminNewsList" class="space-y-2.5"></div>
+          </div>
         </div>
 
         <!-- TAB: SETTINGS, DORM PHOTOS & SIGNATURE -->
@@ -542,6 +580,7 @@
       payments: '💸 ตรวจสลิป & ใบเสร็จ',
       rooms: '🏠 ห้องพัก & ผู้เช่า',
       maintenance: '🔧 แจ้งซ่อม',
+      news: '📢 ประกาศ & ส่ง LINE ลูกบ้าน',
       settings: '⚙️ ตั้งค่า รูปหอพัก & ลายเซ็น'
     };
 
@@ -605,13 +644,18 @@
     function showLoader(msg) { document.getElementById('loaderText').textContent = msg || 'กำลังประมวลผล...'; document.getElementById('globalLoader').classList.remove('hidden'); }
     function hideLoader() { document.getElementById('globalLoader').classList.add('hidden'); }
 
+    function isNewsActiveClient(val) {
+      const s = String(val ?? '').trim().toLowerCase();
+      return s !== 'false' && s !== '0' && s !== 'no' && s !== 'ซ่อน';
+    }
+
     let toastTimer;
     function showToast(msg, isErr) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-5 py-3 rounded-xl text-sm sm:text-base font-semibold text-white shadow-lg ' + (isErr ? 'bg-rose-600' : 'bg-emerald-600');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
     }
 
     function applyTenantOnlyMode(isTenantOnly) {
@@ -1135,10 +1179,10 @@
       if (!box) return;
       const isRealLine = Boolean(STATE.uid && /^U[0-9a-fA-F]{16,}$/.test(String(STATE.uid).trim()));
       if (isRealLine) {
-        box.innerHTML = '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm sm:text-base font-semibold">✅ เชื่อมต่อบัญชี LINE แล้ว พร้อมยืนยันเลขห้องเพื่อรับบิลและใบเสร็จ</div>';
+        box.innerHTML = '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm sm:text-base font-semibold">✅ เชื่อมต่อบัญชี LINE แล้ว พร้อมยืนยันเลขห้องเพื่อรับบิล ประกาศ และใบเสร็จ</div>';
       } else {
         box.innerHTML = '<button type="button" onclick="loginWithLiff()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-base">💬 เข้าสู่ระบบด้วย LINE (ผ่าน LIFF)</button>' +
-          '<div class="text-xs sm:text-sm text-slate-500 mt-1.5 text-center">แนะนำให้เข้าสู่ระบบด้วย LINE ก่อนผูกห้อง เพื่อให้รับการ์ดแจ้งหนี้และใบเสร็จได้</div>';
+          '<div class="text-xs sm:text-sm text-slate-500 mt-1.5 text-center">แนะนำให้เข้าสู่ระบบด้วย LINE ก่อนผูกห้อง เพื่อให้รับการ์ดแจ้งหนี้ ประกาศ และใบเสร็จได้</div>';
       }
     }
 
@@ -1300,9 +1344,15 @@
 
     function renderPublicNews() {
       const wrap = document.getElementById('pubNewsWrap');
-      if (!STATE.news.length) return wrap.classList.add('hidden');
+      const activeNews = (STATE.news || []).filter(n => isNewsActiveClient(n.Active));
+      if (!activeNews.length) return wrap.classList.add('hidden');
       wrap.classList.remove('hidden');
-      document.getElementById('pubNewsList').innerHTML = STATE.news.map(n => `<div>• <b>${escHtml(n.Title || '')}</b> ${escHtml(n.Content || '')}</div>`).join('');
+      document.getElementById('pubNewsList').innerHTML = activeNews.map(n => `
+        <div class="bg-white/80 border border-amber-200 rounded-xl p-3">
+          <div class="font-bold text-amber-900">${escHtml(n.Title || 'ประกาศ')}</div>
+          ${n.Content ? `<div class="text-slate-700 whitespace-pre-line mt-0.5">${escHtml(n.Content)}</div>` : ''}
+          ${n.CreatedAt ? `<div class="text-xs text-slate-400 mt-1">ประกาศเมื่อ ${escHtml(String(n.CreatedAt).slice(0, 16))}</div>` : ''}
+        </div>`).join('');
     }
 
     function renderPublicRooms() {
@@ -1340,7 +1390,8 @@
       if (!guestName || !phone || !checkInDate) return showToast('กรุณากรอกชื่อ เบอร์โทร และวันเข้าพักให้ครบ', true);
       showLoader('กำลังส่งคำขอจอง...');
       try {
-        const slipBase64 = await fileToBase64(document.getElementById('bkSlip').files[0]);
+        const slipFile = document.getElementById('bkSlip').files[0];
+        const slipBase64 = slipFile ? await compressImageToBase64(slipFile, 1200, 0.85) : '';
         const res = await callApi('createBooking', {
           roomId: document.getElementById('bkRoomId').value,
           roomType: document.getElementById('bkRoomType').value,
@@ -1514,6 +1565,7 @@
         });
         document.getElementById('mtTitle').value = '';
         document.getElementById('mtDesc').value = '';
+        document.getElementById('mtPhoto').value = '';
         showToast('ส่งเรื่องแจ้งซ่อมแล้ว');
         loadTenantDashboard();
       } catch (err) { showToast(err.message, true); }
@@ -1560,7 +1612,7 @@
 
     function switchAdminTab(tab) {
       STATE.activeAdminTab = tab;
-      ['meters', 'overview', 'payments', 'rooms', 'maintenance', 'settings'].forEach(t => {
+      ['meters', 'overview', 'payments', 'rooms', 'maintenance', 'news', 'settings'].forEach(t => {
         document.getElementById('adsec-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('adtab-' + t).classList.toggle('adtab-active', t === tab);
       });
@@ -1951,6 +2003,101 @@
       }
     }
 
+    // ==================== ADMIN: NEWS / ANNOUNCEMENTS ====================
+
+    function renderAdminNewsList(list) {
+      const box = document.getElementById('adminNewsList');
+      if (!box) return;
+      if (!list || !list.length) {
+        box.innerHTML = '<div class="text-slate-400 py-2">ยังไม่มีประกาศ</div>';
+        return;
+      }
+      box.innerHTML = list.map(n => {
+        const active = isNewsActiveClient(n.Active);
+        return `
+          <div class="border rounded-xl p-4 flex flex-wrap justify-between items-start gap-3 ${active ? 'bg-amber-50/40 border-amber-200' : 'bg-slate-50 opacity-80'}">
+            <div class="flex-1 min-w-[220px] space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-blue-900 text-base">${escHtml(n.Title || 'ประกาศ')}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                  ${active ? '🌐 แสดงหน้าเว็บ' : '🙈 ซ่อนอยู่'}
+                </span>
+              </div>
+              <div class="text-slate-700 whitespace-pre-line text-sm sm:text-base">${escHtml(n.Content || '-')}</div>
+              <div class="text-xs text-slate-400">สร้างเมื่อ: ${escHtml(String(n.CreatedAt || '').slice(0, 16))}</div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="toggleNewsItem('${escHtml(n.NewsID)}')" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-xs sm:text-sm font-semibold">
+                ${active ? '🙈 ซ่อนจากเว็บ' : '👁️ แสดงหน้าเว็บ'}
+              </button>
+              <button type="button" onclick="broadcastNewsItem('${escHtml(n.NewsID)}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold">
+                💬 ส่งเข้า LINE ลูกบ้าน
+              </button>
+              <button type="button" onclick="deleteNewsItem('${escHtml(n.NewsID)}')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs sm:text-sm font-semibold">
+                🗑️ ลบ
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function submitNews() {
+      const title = document.getElementById('newsTitle').value.trim();
+      const content = document.getElementById('newsContent').value.trim();
+      const active = document.getElementById('newsActive').checked;
+      const sendLine = document.getElementById('newsSendLine').checked;
+
+      if (!title && !content) return showToast('กรุณากรอกหัวข้อหรือรายละเอียดประกาศ', true);
+
+      showLoader(sendLine ? 'กำลังบันทึกประกาศและส่งเข้า LINE ลูกบ้าน...' : 'กำลังบันทึกประกาศ...');
+      try {
+        const res = await callApi('saveNews', { title, content, active, sendLine });
+        document.getElementById('newsTitle').value = '';
+        document.getElementById('newsContent').value = '';
+
+        let msg = 'บันทึกประกาศเรียบร้อย!';
+        if (sendLine) {
+          msg += res.lineTotal > 0
+            ? ` ส่งเข้า LINE ลูกบ้านสำเร็จ ${res.lineSent}/${res.lineTotal} คน`
+            : ` (${res.lineReason || 'ยังไม่มีลูกบ้านที่ผูก LINE'})`;
+        }
+        showToast(msg);
+        loadAdminDashboard();
+      } catch (err) { showToast(err.message, true); }
+      finally { hideLoader(); }
+    }
+
+    async function toggleNewsItem(newsId) {
+      showLoader('กำลังอัปเดตสถานะประกาศ...');
+      try {
+        await callApi('toggleNews', { newsId });
+        showToast('อัปเดตสถานะการแสดงผลแล้ว');
+        loadAdminDashboard();
+      } catch (err) { showToast(err.message, true); }
+      finally { hideLoader(); }
+    }
+
+    async function broadcastNewsItem(newsId) {
+      if (!confirm('ยืนยันส่งประกาศนี้เข้า LINE ลูกบ้านทุกคนที่ผูกบัญชีอยู่ใช่หรือไม่?')) return;
+      showLoader('กำลังส่งประกาศเข้า LINE ลูกบ้าน...');
+      try {
+        const res = await callApi('broadcastNewsLine', { newsId });
+        showToast(`ส่งประกาศเข้า LINE ลูกบ้านสำเร็จ ${res.sent}/${res.total} คน!`);
+      } catch (err) { showToast(err.message, true); }
+      finally { hideLoader(); }
+    }
+
+    async function deleteNewsItem(newsId) {
+      if (!confirm('ยืนยันลบประกาศนี้?')) return;
+      showLoader('กำลังลบประกาศ...');
+      try {
+        await callApi('deleteNews', { newsId });
+        showToast('ลบประกาศเรียบร้อย');
+        loadAdminDashboard();
+      } catch (err) { showToast(err.message, true); }
+      finally { hideLoader(); }
+    }
+
     // ==================== ADMIN: DASHBOARD, ROOMS, SETTINGS ====================
 
     async function loadAdminDashboard() {
@@ -1962,12 +2109,20 @@
           STATE.settings = syncAssetsFromSettings(Object.assign({}, STATE.settings, d.settings));
           d.settings = STATE.settings;
         }
+        if (Array.isArray(d.news)) {
+          STATE.news = d.news.filter(n => isNewsActiveClient(n.Active));
+          renderPublicNews();
+        }
 
         document.getElementById('kpiOcc').textContent = `${d.kpi.occupiedCount}/${d.kpi.totalRooms} (${d.kpi.occupancyRate}%)`;
         document.getElementById('kpiPaid').textContent = fmtInt(d.kpi.paidIncome) + ' ฿';
         document.getElementById('kpiUnpaid').textContent = fmtInt(d.kpi.unpaidTotal) + ' ฿';
         document.getElementById('kpiExp').textContent = fmtInt(d.kpi.totalExpense) + ' ฿';
         document.getElementById('kpiProfit').textContent = fmtInt(d.kpi.netProfit) + ' ฿';
+
+        const boundBadge = document.getElementById('newsLineBoundBadge');
+        if (boundBadge) boundBadge.textContent = `ลูกบ้านที่ผูก LINE: ${d.kpi.lineBoundCount || 0} คน`;
+        renderAdminNewsList(d.news || []);
 
         const cats = (STATE.settings.EXPENSE_CATEGORIES || ['ค่าน้ำประปารวม', 'ค่าไฟฟ้ารวม', 'ค่าซ่อมบำรุง', 'อื่นๆ']);
         document.getElementById('expCat').innerHTML = cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
@@ -2004,13 +2159,17 @@
             <div>
               <div class="font-bold text-blue-900 text-base">ห้อง ${escHtml(b.RoomID)} — ${escHtml(b.GuestName)}</div>
               <div class="text-slate-600 text-sm">โทร ${escHtml(b.Phone)} | เข้าพัก ${escHtml(String(b.CheckInDate).slice(0, 10))} | <b>${escHtml(b.Status)}</b></div>
+              ${b.SlipURL ? `<div class="mt-1 text-sm"><a href="${b.SlipURL}" target="_blank" class="text-indigo-600 underline">ดูสลิปมัดจำ</a></div>` : ''}
             </div>
             ${b.Status === 'รอแอดมินยืนยัน' ? `<button onclick="approveBooking('${escHtml(b.BookingID)}')" class="px-3.5 py-2 bg-blue-900 text-white rounded-xl font-semibold text-sm">ยืนยันจอง</button>` : ''}
           </div>`).join('') || '<div class="text-slate-400">ยังไม่มีรายการจอง</div>';
 
         document.getElementById('adminRoomList').innerHTML = d.rooms.map(r => `
           <div class="py-3 flex flex-wrap justify-between items-center gap-2.5">
-            <div><b>ห้อง ${escHtml(r.RoomID)}</b> (ชั้น ${escHtml(r.Floor)}) — ${fmtInt(r.BaseRent)} ฿</div>
+            <div>
+              <div><b>ห้อง ${escHtml(r.RoomID)}</b> (ชั้น ${escHtml(r.Floor)}) — ${fmtInt(r.BaseRent)} ฿</div>
+              ${r.TenantName ? `<div class="text-sm text-slate-500">ผู้เช่า: ${escHtml(r.TenantName)} (${escHtml(r.TenantPhone || '-')}) ${r.LineBound ? '<span class="text-emerald-600 font-semibold">• ผูก LINE แล้ว</span>' : ''}</div>` : ''}
+            </div>
             <div class="flex items-center gap-2">
               <select id="rmst_${escHtml(r.RoomID)}" class="border rounded-xl px-3 py-1.5 text-sm sm:text-base">
                 ${['ว่าง', 'จองแล้ว', 'มีผู้เช่า', 'ปิดปรับปรุง'].map(st => `<option ${r.Status === st ? 'selected' : ''}>${st}</option>`).join('')}
@@ -2024,6 +2183,7 @@
             <div>
               <div class="font-bold text-blue-900 text-base">ห้อง ${escHtml(m.RoomID)}: ${escHtml(m.Title)}</div>
               <div class="text-slate-600 text-sm">${escHtml(m.Description || '')}</div>
+              ${m.PhotoURL ? `<div class="mt-1 text-sm"><a href="${m.PhotoURL}" target="_blank" class="text-indigo-600 underline">📷 ดูรูปประกอบแจ้งซ่อม</a></div>` : ''}
             </div>
             <div class="flex items-center gap-2">
               <select id="mtst_${escHtml(m.TicketID)}" class="border rounded-xl px-3 py-1.5 text-sm sm:text-base">
@@ -2125,6 +2285,7 @@
         await callApi('updateRoom', { roomId, baseRent, deposit, status: document.getElementById('rmst_' + roomId).value });
         STATE.meterData = null;
         showToast('อัปเดตสถานะห้องแล้ว');
+        loadAdminDashboard();
       } catch (err) { showToast(err.message, true); }
       finally { hideLoader(); }
     }
@@ -2146,6 +2307,9 @@
           initElec: document.getElementById('tnNewElec').value
         });
         STATE.meterData = null;
+        ['tnNewRoom', 'tnNewName', 'tnNewPhone', 'tnNewAddress', 'tnNewDeposit', 'tnNewStart', 'tnNewWater', 'tnNewElec'].forEach(id => {
+          document.getElementById(id).value = '';
+        });
         showToast('บันทึกผู้เช่าห้อง ' + roomId + ' เรียบร้อย');
         loadAdminDashboard();
       } catch (err) { showToast(err.message, true); }
