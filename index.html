@@ -4,10 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>รุ่งเรือง อพาร์ทเม้นท์ - ระบบบริหารจัดการหอพัก</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script defer src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" onerror="this.dataset.loadFailed='1'"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" onerror="this.dataset.loadFailed='1'"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     html { font-size: 17px; }
@@ -22,10 +25,17 @@
       box-shadow: 0 2px 8px rgba(30, 58, 138, 0.25);
     }
     input, select, textarea, button { font-family: 'Prompt', sans-serif; }
-    #pdfRenderHost {
-      position: fixed;
-      left: -12000px;
+    #pdfRenderStage {
+      position: absolute;
+      left: 0;
       top: 0;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: -1;
+    }
+    #pdfRenderHost {
       width: 794px;
       background: #ffffff;
       padding: 28px;
@@ -36,7 +46,9 @@
 </head>
 <body class="min-h-screen pb-16 text-base">
   <!-- Off-screen Host สำหรับแปลงใบแจ้งหนี้ / ใบเสร็จรับเงินเป็น PDF ความละเอียดสูง -->
-  <div id="pdfRenderHost"></div>
+  <div id="pdfRenderStage">
+    <div id="pdfRenderHost"></div>
+  </div>
 
   <!-- Top Navigation -->
   <header class="bg-blue-900 text-white sticky top-0 z-30 shadow-md">
@@ -647,12 +659,14 @@
       tenantData: null,
       adminData: null,
       meterData: null,
+      meterMonthCache: {},
       assetCache: loadAssetCache(),
       pendingSigBase64: '',
       pendingQrBase64: ''
     };
     let PREVIEW_QUEUE = [];
     let PREVIEW_IDX = 0;
+    let adminPrefetchPromise = null;
 
     // ==================== SIDEBAR DRAWER CONTROLS ====================
     function openAdminSidebar() {
@@ -671,6 +685,15 @@
     // ==================== UTILITIES & DUAL-MODE API ====================
     function isGasRuntime() {
       return Boolean(window.google && google.script && google.script.run);
+    }
+    function isMobileDevice() {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Line/i.test(navigator.userAgent || '') || window.innerWidth <= 768;
+    }
+    function waitWithTimeout(promise, ms) {
+      return Promise.race([
+        promise,
+        new Promise(resolve => setTimeout(resolve, ms))
+      ]);
     }
     function fmtNum(n) { return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function fmtInt(n) { return Number(n || 0).toLocaleString('th-TH'); }
@@ -691,6 +714,50 @@
       el.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-5 py-3 rounded-xl text-sm sm:text-base font-semibold text-white shadow-lg ' + (isErr ? 'bg-rose-600' : 'bg-emerald-600');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+    }
+
+    function loadScriptWithFallback(primarySrc, fallbackSrc, checkFn) {
+      if (checkFn()) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const inject = (src, onFail) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.async = true;
+          s.onload = () => checkFn() ? resolve() : onFail();
+          s.onerror = () => onFail();
+          document.head.appendChild(s);
+        };
+        const existing = Array.from(document.scripts).find(s => s.src === primarySrc);
+        if (existing && existing.dataset.loadFailed !== '1') {
+          let waited = 0;
+          const timer = setInterval(() => {
+            if (checkFn()) { clearInterval(timer); resolve(); }
+            else if (existing.dataset.loadFailed === '1' || (waited += 100) >= 8000) {
+              clearInterval(timer);
+              inject(fallbackSrc, () => reject(new Error('ไม่สามารถโหลดไลบรารีสร้าง PDF ได้ กรุณาตรวจสอบอินเทอร์เน็ต')));
+            }
+          }, 100);
+          return;
+        }
+        inject(primarySrc, () => {
+          inject(fallbackSrc, () => reject(new Error('ไม่สามารถโหลดไลบรารีสร้าง PDF ได้ กรุณาตรวจสอบอินเทอร์เน็ต')));
+        });
+      });
+    }
+
+    async function ensurePdfLibsLoaded() {
+      await Promise.all([
+        loadScriptWithFallback(
+          'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+          'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+          () => typeof window.html2canvas === 'function'
+        ),
+        loadScriptWithFallback(
+          'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+          'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+          () => Boolean(window.jspdf && window.jspdf.jsPDF)
+        )
+      ]);
     }
 
     function applyTenantOnlyMode(isTenantOnly) {
@@ -751,7 +818,10 @@
             cv.width = Math.round(img.width * scale);
             cv.height = Math.round(img.height * scale);
             cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-            resolve(cv.toDataURL('image/jpeg', quality));
+            const out = cv.toDataURL('image/jpeg', quality);
+            cv.width = 0;
+            cv.height = 0;
+            resolve(out);
           };
           img.src = reader.result;
         };
@@ -811,9 +881,17 @@
               cropCv.width = cw;
               cropCv.height = ch;
               cropCv.getContext('2d').drawImage(cv, cx, cy, cw, ch, 0, 0, cw, ch);
-              resolve(cropCv.toDataURL('image/png'));
+              const out = cropCv.toDataURL('image/png');
+              cropCv.width = 0;
+              cropCv.height = 0;
+              cv.width = 0;
+              cv.height = 0;
+              resolve(out);
             } else {
-              resolve(cv.toDataURL('image/png'));
+              const out = cv.toDataURL('image/png');
+              cv.width = 0;
+              cv.height = 0;
+              resolve(out);
             }
           };
           img.src = reader.result;
@@ -837,11 +915,14 @@
             .withFailureHandler(err => reject(new Error(err.message || String(err))))
             .apiRequest(action, body);
         } else {
+          const controller = typeof AbortController === 'function' ? new AbortController() : null;
+          const timer = controller ? setTimeout(() => controller.abort(), 45000) : null;
           fetch(EXTERNAL_GAS_URL, {
             method: 'POST',
             redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action, payload: body })
+            body: JSON.stringify({ action, payload: body }),
+            signal: controller ? controller.signal : undefined
           })
             .then(async r => {
               const text = await r.text();
@@ -849,7 +930,11 @@
               catch (_) { throw new Error('เชื่อมต่อ Google Apps Script ไม่ได้ (กรุณาเช็ก URL และสิทธิ์ Deploy เป็น "ทุกคน")'); }
             })
             .then(res => (res && res.ok) ? resolve(res.data) : reject(new Error((res && res.error) || 'API Error')))
-            .catch(reject);
+            .catch(err => {
+              if (err && err.name === 'AbortError') reject(new Error('การเชื่อมต่อเซิร์ฟเวอร์ใช้เวลานานเกินไป กรุณาลองใหม่อีกครั้ง'));
+              else reject(err);
+            })
+            .finally(() => { if (timer) clearTimeout(timer); });
         }
       });
     }
@@ -857,17 +942,38 @@
     function downloadBase64Pdf(base64Str, fileName) {
       const clean = String(base64Str || '').replace(/^data:application\/pdf;base64,/, '');
       const bytes = atob(clean);
-      const arr = new Uint8Array(bytes.length);
-      for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+      const len = bytes.length;
+      const arr = new Uint8Array(len);
+      for (let i = 0; i < len; i++) arr[i] = bytes.charCodeAt(i);
       const blob = new Blob([arr], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName || 'document.pdf';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      const safeName = fileName || 'document.pdf';
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isLineWebView = /Line\//i.test(ua);
+
+      if (isIOS || isLineWebView) {
+        const win = window.open(url, '_blank');
+        if (!win) {
+          const a = document.createElement('a');
+          a.href = url;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.download = safeName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+      } else {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = safeName;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
 
     function calcUtilityClient(units, rate, model, cMin, uMin) {
@@ -1146,37 +1252,128 @@
         </div>`;
     }
 
+    function waitImageSafe(im, timeoutMs) {
+      if (im.complete) return Promise.resolve();
+      return waitWithTimeout(new Promise(r => {
+        im.onload = r;
+        im.onerror = r;
+      }), timeoutMs || 3000);
+    }
+
     async function renderDocumentToPdfBase64(item, settings, docType) {
-      if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      const host = document.getElementById('pdfRenderHost');
-      host.innerHTML = buildDocumentCardHtml(item, settings, true, docType || 'invoice');
-      const imgs = Array.from(host.querySelectorAll('img'));
-      await Promise.all(imgs.map(im =>
-        im.complete ? Promise.resolve() : new Promise(r => { im.onload = r; im.onerror = r; })
-      ));
-      const canvas = await html2canvas(host, {
-        scale: 2.2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false
-      });
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const margin = 8;
-      const drawW = pageW - margin * 2;
-      let drawH = (canvas.height * drawW) / canvas.width;
-      let finalW = drawW;
-      if (drawH > pageH - margin * 2) {
-        drawH = pageH - margin * 2;
-        finalW = (canvas.width * drawH) / canvas.height;
+      await ensurePdfLibsLoaded();
+      if (document.fonts && document.fonts.ready) {
+        await waitWithTimeout(document.fonts.ready.catch(() => {}), 1500);
       }
-      const x = (pageW - finalW) / 2;
-      pdf.addImage(imgData, 'JPEG', x, margin, finalW, drawH);
-      host.innerHTML = '';
-      return pdf.output('datauristring').split(',')[1];
+
+      const host = document.getElementById('pdfRenderHost');
+      const mobile = isMobileDevice();
+      host.innerHTML = buildDocumentCardHtml(item, settings, true, docType || 'invoice');
+
+      try {
+        const imgs = Array.from(host.querySelectorAll('img'));
+        if (imgs.length) {
+          await Promise.all(imgs.map(im => waitImageSafe(im, 3000)));
+          imgs.forEach(im => {
+            if (!im.complete || !im.naturalWidth) {
+              im.style.display = 'none';
+            }
+          });
+        }
+
+        // ให้เบราว์เซอร์จัดวาง layout เสร็จก่อนจับภาพ (แก้ปัญหามือถือค้าง/จับภาพว่าง)
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        const targetHeight = Math.max(host.offsetHeight || host.scrollHeight || 1000, 600);
+        const runCapture = (scaleVal, stripExternalImgs) => {
+          const capturePromise = window.html2canvas(host, {
+            scale: scaleVal,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: '#ffffff',
+            logging: false,
+            imageTimeout: 4000,
+            removeContainer: true,
+            foreignObjectRendering: false,
+            scrollX: 0,
+            scrollY: 0,
+            x: 0,
+            y: 0,
+            width: 794,
+            height: targetHeight,
+            windowWidth: 794,
+            windowHeight: Math.max(targetHeight + 60, 1123),
+            ignoreElements: (el) => {
+              if (!el || !el.tagName) return false;
+              const tag = el.tagName;
+              if (tag === 'HEADER' || tag === 'MAIN' || tag === 'SCRIPT' || tag === 'NOSCRIPT' || tag === 'IFRAME') return true;
+              const id = el.id || '';
+              if (id === 'globalLoader' || id === 'toast' || id.startsWith('modal')) return true;
+              return false;
+            },
+            onclone: (clonedDoc) => {
+              const stage = clonedDoc.getElementById('pdfRenderStage');
+              if (stage) {
+                stage.style.position = 'absolute';
+                stage.style.left = '0';
+                stage.style.top = '0';
+                stage.style.width = '794px';
+                stage.style.height = 'auto';
+                stage.style.overflow = 'visible';
+                stage.style.zIndex = '1';
+              }
+              if (stripExternalImgs) {
+                const clonedHost = clonedDoc.getElementById('pdfRenderHost');
+                if (clonedHost) {
+                  clonedHost.querySelectorAll('img').forEach(img => {
+                    if (!String(img.getAttribute('src') || '').startsWith('data:')) {
+                      img.remove();
+                    }
+                  });
+                }
+              }
+            }
+          });
+
+          return Promise.race([
+            capturePromise,
+            new Promise((_, reject) => setTimeout(() => reject(new Error('การสร้างไฟล์ PDF ใช้เวลานานเกินไปบนอุปกรณ์นี้')), 20000))
+          ]);
+        };
+
+        let canvas = null;
+        try {
+          canvas = await runCapture(mobile ? 1.5 : 2, false);
+        } catch (_) {
+          // โหมดสำรองความละเอียดเบาสำหรับมือถือแรมน้อยหรือรูปภาพติดสิทธิ์ CORS
+          canvas = await runCapture(1.15, true);
+        }
+
+        const imgData = canvas.toDataURL('image/jpeg', mobile ? 0.86 : 0.92);
+        const canvasW = canvas.width;
+        const canvasH = canvas.height;
+        canvas.width = 0;
+        canvas.height = 0;
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const margin = 8;
+        const drawW = pageW - margin * 2;
+        let drawH = (canvasH * drawW) / canvasW;
+        let finalW = drawW;
+        if (drawH > pageH - margin * 2) {
+          drawH = pageH - margin * 2;
+          finalW = (canvasW * drawH) / canvasH;
+        }
+        const x = (pageW - finalW) / 2;
+        pdf.addImage(imgData, 'JPEG', x, margin, finalW, drawH, undefined, 'FAST');
+        const dataUri = pdf.output('datauristring');
+        return dataUri.slice(dataUri.indexOf(',') + 1);
+      } finally {
+        host.innerHTML = '';
+      }
     }
 
     // ==================== GAS & LIFF HELPERS ====================
@@ -1218,6 +1415,18 @@
         box.innerHTML = '<button type="button" onclick="loginWithLiff()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-base">เข้าสู่ระบบด้วย LINE (ผ่าน LIFF)</button>' +
           '<div class="text-xs sm:text-sm text-slate-500 mt-1.5 text-center">แนะนำให้เข้าสู่ระบบด้วย LINE ก่อนผูกห้อง เพื่อให้รับการ์ดแจ้งหนี้ ประกาศ และใบเสร็จได้</div>';
       }
+    }
+
+    async function tryGetLiffUserId(liffId) {
+      if (isGasRuntime() || !window.liff || !liffId || liffId === 'YOUR_LIFF_ID') return '';
+      try {
+        await waitWithTimeout(liff.init({ liffId }), 4500);
+        if (liff.isLoggedIn()) {
+          const prof = await waitWithTimeout(liff.getProfile(), 3500);
+          return (prof && prof.userId) ? prof.userId : '';
+        }
+      } catch (_) {}
+      return '';
     }
 
     async function loginWithLiff() {
@@ -1315,20 +1524,17 @@
       if (!hadCache || STATE.tenantOnlyMode) showLoader('กำลังเชื่อมต่อระบบและโหลดข้อมูลหอพัก...');
       try {
         const cachedLiffId = String(STATE.settings.LIFF_ID || '').trim();
-        if (!isGasRuntime() && window.liff && cachedLiffId && cachedLiffId !== 'YOUR_LIFF_ID') {
-          try {
-            await liff.init({ liffId: cachedLiffId });
-            if (liff.isLoggedIn()) {
-              const prof = await liff.getProfile();
-              if (prof && prof.userId) {
-                STATE.uid = prof.userId;
-                localStorage.setItem('rr_uid', prof.userId);
-              }
-            }
-          } catch (_) {}
+        // เรียก getPublicInit และตรวจ LIFF แบบขนานเพื่อลดเวลาหน่วงตอนเปิดเว็บ
+        const liffUidPromise = tryGetLiffUserId(cachedLiffId);
+        let data = await callApi('getPublicInit', { uid: STATE.uid });
+
+        const detectedUid = await liffUidPromise;
+        if (detectedUid && detectedUid !== STATE.uid) {
+          STATE.uid = detectedUid;
+          localStorage.setItem('rr_uid', detectedUid);
+          data = await callApi('getPublicInit', { uid: STATE.uid });
         }
 
-        let data = await callApi('getPublicInit', { uid: STATE.uid });
         if (!data.isAdmin && (STATE.adminUser || STATE.adminPass)) {
           STATE.adminUser = '';
           STATE.adminPass = '';
@@ -1342,19 +1548,14 @@
         applyPublicInitData(data);
 
         const freshLiffId = String(STATE.settings.LIFF_ID || '').trim();
-        if (!isGasRuntime() && window.liff && freshLiffId && freshLiffId !== 'YOUR_LIFF_ID' && freshLiffId !== cachedLiffId) {
-          try {
-            await liff.init({ liffId: freshLiffId });
-            if (liff.isLoggedIn()) {
-              const prof = await liff.getProfile();
-              if (prof && prof.userId && prof.userId !== STATE.uid) {
-                STATE.uid = prof.userId;
-                localStorage.setItem('rr_uid', prof.userId);
-                data = await callApi('getPublicInit', { uid: STATE.uid });
-                applyPublicInitData(data);
-              }
-            }
-          } catch (_) {}
+        if (freshLiffId && freshLiffId !== 'YOUR_LIFF_ID' && freshLiffId !== cachedLiffId) {
+          const freshUid = await tryGetLiffUserId(freshLiffId);
+          if (freshUid && freshUid !== STATE.uid) {
+            STATE.uid = freshUid;
+            localStorage.setItem('rr_uid', freshUid);
+            data = await callApi('getPublicInit', { uid: STATE.uid });
+            applyPublicInitData(data);
+          }
         }
 
         try {
@@ -1676,6 +1877,7 @@
         STATE.isAdmin = true;
         STATE.meterData = null;
         STATE.adminData = null;
+        STATE.meterMonthCache = {};
 
         sessionStorage.setItem('rr_admin_user', STATE.adminUser);
         sessionStorage.setItem('rr_admin_pass', STATE.adminPass);
@@ -1701,6 +1903,7 @@
       STATE.isAdmin = false;
       STATE.meterData = null;
       STATE.adminData = null;
+      STATE.meterMonthCache = {};
 
       sessionStorage.removeItem('rr_admin_user');
       sessionStorage.removeItem('rr_admin_pass');
@@ -1733,8 +1936,12 @@
     }
 
     function refreshCurrentAdminTab() {
-      if (STATE.activeAdminTab === 'meters') loadMeterGrid();
-      else loadAdminDashboard();
+      if (STATE.activeAdminTab === 'meters') {
+        STATE.meterMonthCache = {};
+        loadMeterGrid();
+      } else {
+        loadAdminDashboard();
+      }
     }
 
     // ==================== ADMIN: METER GRID ====================
@@ -1803,6 +2010,45 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     }
 
+    async function fetchMeterMonthCached(ym) {
+      if (!ym) return null;
+      if (STATE.meterMonthCache[ym]) return STATE.meterMonthCache[ym];
+      try {
+        const res = await callApi('getMeterGrid', { billingMonth: ym });
+        if (res && Array.isArray(res.rows)) {
+          STATE.meterMonthCache[ym] = res.rows;
+          return res.rows;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function applyPrevMonthRows(rows, prevRows) {
+      if (!Array.isArray(prevRows)) return;
+      const prevMap = {};
+      prevRows.forEach(pr => {
+        const key = String(pr.roomId ?? pr.RoomID ?? '').trim();
+        if (key) prevMap[key] = pr;
+      });
+      rows.forEach(r => {
+        if (r.isLocked || r.roomStatus !== 'มีผู้เช่า') return;
+        const pr = prevMap[String(r.roomId ?? '').trim()];
+        if (!pr) return;
+        if (Number(r.waterPrev) <= 0) {
+          const prevWCurr = pickMeterField(pr, WATER_CURR_KEYS, true);
+          const prevWPrev = pickMeterField(pr, WATER_PREV_KEYS, true);
+          if (prevWCurr !== null && prevWCurr > 0) r.waterPrev = prevWCurr;
+          else if (prevWPrev !== null && prevWPrev > 0) r.waterPrev = prevWPrev;
+        }
+        if (Number(r.elecPrev) <= 0) {
+          const prevECurr = pickMeterField(pr, ELEC_CURR_KEYS, true);
+          const prevEPrev = pickMeterField(pr, ELEC_PREV_KEYS, true);
+          if (prevECurr !== null && prevECurr > 0) r.elecPrev = prevECurr;
+          else if (prevEPrev !== null && prevEPrev > 0) r.elecPrev = prevEPrev;
+        }
+      });
+    }
+
     async function hydrateMeterGridPrevReadings(rows, billingMonth) {
       if (!Array.isArray(rows) || !rows.length) return;
 
@@ -1843,42 +2089,20 @@
         }
       });
 
-      // 3. หากห้องที่มีผู้เช่าและยังไม่ล็อกยังไม่มีเลขมิเตอร์เก่า ให้ดึงมิเตอร์ล่าสุดจากรอบบิลก่อนหน้า (ย้อนหลังสูงสุด 3 เดือน)
+      // 3. หากห้องที่มีผู้เช่าและยังไม่ล็อกยังไม่มีเลขมิเตอร์เก่า ให้ดึงจากเดือนก่อนหน้า (-1 ก่อน และถ้ายังไม่ครบดึง -2, -3 แบบขนาน)
       const needsPrevLookup = () => rows.some(r => !r.isLocked && r.roomStatus === 'มีผู้เช่า' && (Number(r.waterPrev) <= 0 || Number(r.elecPrev) <= 0));
       if (!needsPrevLookup() || !billingMonth) return;
 
-      for (let back = 1; back <= 3; back++) {
-        if (!needsPrevLookup()) break;
-        const prevYm = getPrevBillingMonth(billingMonth, back);
-        if (!prevYm) break;
-        try {
-          const prevRes = await callApi('getMeterGrid', { billingMonth: prevYm });
-          if (!prevRes || !Array.isArray(prevRes.rows)) continue;
-          const prevMap = {};
-          prevRes.rows.forEach(pr => {
-            const key = String(pr.roomId ?? pr.RoomID ?? '').trim();
-            if (key) prevMap[key] = pr;
-          });
-          rows.forEach(r => {
-            if (r.isLocked || r.roomStatus !== 'มีผู้เช่า') return;
-            const pr = prevMap[String(r.roomId ?? '').trim()];
-            if (!pr) return;
-            if (Number(r.waterPrev) <= 0) {
-              const prevWCurr = pickMeterField(pr, WATER_CURR_KEYS, true);
-              const prevWPrev = pickMeterField(pr, WATER_PREV_KEYS, true);
-              if (prevWCurr !== null && prevWCurr > 0) r.waterPrev = prevWCurr;
-              else if (prevWPrev !== null && prevWPrev > 0) r.waterPrev = prevWPrev;
-            }
-            if (Number(r.elecPrev) <= 0) {
-              const prevECurr = pickMeterField(pr, ELEC_CURR_KEYS, true);
-              const prevEPrev = pickMeterField(pr, ELEC_PREV_KEYS, true);
-              if (prevECurr !== null && prevECurr > 0) r.elecPrev = prevECurr;
-              else if (prevEPrev !== null && prevEPrev > 0) r.elecPrev = prevEPrev;
-            }
-          });
-        } catch (_) {
-          break;
-        }
+      const prev1 = await fetchMeterMonthCached(getPrevBillingMonth(billingMonth, 1));
+      applyPrevMonthRows(rows, prev1);
+
+      if (needsPrevLookup()) {
+        const [prev2, prev3] = await Promise.all([
+          fetchMeterMonthCached(getPrevBillingMonth(billingMonth, 2)),
+          fetchMeterMonthCached(getPrevBillingMonth(billingMonth, 3))
+        ]);
+        applyPrevMonthRows(rows, prev2);
+        applyPrevMonthRows(rows, prev3);
       }
     }
 
@@ -1892,6 +2116,7 @@
         if (!res || !Array.isArray(res.rows)) {
           throw new Error('ไม่ได้รับข้อมูลตารางมิเตอร์จากเซิร์ฟเวอร์');
         }
+        STATE.meterMonthCache[billingMonth] = res.rows;
         await hydrateMeterGridPrevReadings(res.rows, billingMonth);
         STATE.meterData = res;
         if (res.settings) {
@@ -1900,6 +2125,7 @@
         }
         updateRatesBadge(STATE.settings);
         renderMeterGrid();
+        prefetchAdminDashboardSilently();
       } catch (err) {
         showToast(err.message, true);
       } finally {
@@ -1914,7 +2140,8 @@
     function renderMeterGrid() {
       const md = STATE.meterData;
       if (!md) return;
-      document.getElementById('meterGridBody').innerHTML = md.rows.map((r, idx) => {
+      const tbody = document.getElementById('meterGridBody');
+      tbody.innerHTML = md.rows.map((r, idx) => {
         const disabled = r.isLocked || r.roomStatus !== 'มีผู้เช่า';
         const rowBg = r.isLocked ? 'bg-emerald-50/40' : (r.roomStatus !== 'มีผู้เช่า' ? 'bg-slate-50 text-slate-400' : '');
         const wPrevDisp = (r.waterPrev !== undefined && r.waterPrev !== null && r.waterPrev !== '') ? r.waterPrev : 0;
@@ -1966,12 +2193,15 @@
             </td>
           </tr>`;
       }).join('');
-      md.rows.forEach((_, idx) => recalcMeterRow(idx));
+      const trs = tbody.children;
+      for (let idx = 0; idx < md.rows.length; idx++) {
+        recalcMeterRow(idx, trs[idx]);
+      }
     }
 
-    function recalcMeterRow(idx) {
+    function recalcMeterRow(idx, trEl) {
       const md = STATE.meterData, r = md.rows[idx];
-      const tr = document.querySelector(`#meterGridBody tr[data-idx="${idx}"]`);
+      const tr = trEl || document.querySelector(`#meterGridBody tr[data-idx="${idx}"]`);
       if (!tr) return;
       const wVal = tr.querySelector('.mt-wcurr').value;
       const eVal = tr.querySelector('.mt-ecurr').value;
@@ -2026,6 +2256,7 @@
           mode: mode || 'draft',
           items: list
         });
+        STATE.meterMonthCache = {};
         showToast(`บันทึกแบบร่าง ${list.length} ห้องเรียบร้อย`);
         loadMeterGrid();
       } catch (err) { showToast(err.message, true); }
@@ -2038,6 +2269,7 @@
       try {
         await callApi('cancelInvoice', { invoiceId });
         STATE.adminData = null;
+        STATE.meterMonthCache = {};
         showToast('ยกเลิกบิลเรียบร้อย สามารถกรอกมิเตอร์ใหม่ได้');
         loadMeterGrid();
       } catch (err) { showToast(err.message, true); }
@@ -2202,20 +2434,41 @@
 
         const results = [];
         const errors = [];
+        let pendingUpload = null;
+
         for (let i = 0; i < queueCopy.length; i++) {
           const item = queueCopy[i];
           showLoader(`ขั้นตอนที่ 2/2: กำลังสร้าง PDF${sendLine ? ' & ส่ง LINE' : ''} ห้อง ${item.roomId} (${i + 1}/${queueCopy.length})...`);
+          let pdfBase64 = '';
           try {
-            const pdfBase64 = await renderDocumentToPdfBase64(item, s, 'invoice');
-            const one = await callApi('sendSingleInvoice', {
-              invoiceId: item.invoiceId,
-              sendLine: sendLine,
-              pdfBase64: pdfBase64
-            });
-            results.push(one);
+            pdfBase64 = await renderDocumentToPdfBase64(item, s, 'invoice');
           } catch (err) {
             errors.push(`ห้อง ${item.roomId}: ${err.message}`);
+            continue;
           }
+
+          // รอการส่งของห้องก่อนหน้าให้เสร็จก่อนเริ่มส่งห้องนี้ (ทำควบคู่กับการสร้าง PDF ห้องถัดไป)
+          if (pendingUpload) {
+            await pendingUpload;
+            pendingUpload = null;
+          }
+
+          pendingUpload = callApi('sendSingleInvoice', {
+            invoiceId: item.invoiceId,
+            sendLine: sendLine,
+            pdfBase64: pdfBase64
+          }).then(one => {
+            results.push(one);
+          }).catch(err => {
+            errors.push(`ห้อง ${item.roomId}: ${err.message}`);
+          });
+
+          // คืนรอบให้เบราว์เซอร์มือถือเคลียร์หน่วยความจำก่อนเริ่มห้องถัดไป
+          await new Promise(r => setTimeout(r, 30));
+        }
+
+        if (pendingUpload) {
+          await pendingUpload;
         }
 
         const box = document.getElementById('batchPdfSummary');
@@ -2231,6 +2484,7 @@
         box.innerHTML = html;
         box.classList.remove('hidden');
         STATE.adminData = null;
+        STATE.meterMonthCache = {};
         showToast(errors.length ? `เสร็จสิ้น (สำเร็จ ${results.length}, ผิดพลาด ${errors.length})` : `สร้าง PDF และส่งใบแจ้งหนี้ครบ ${results.length} ห้องแล้ว!`);
         loadMeterGrid();
       } catch (err) { showToast(err.message, true); }
@@ -2275,6 +2529,7 @@
         }
 
         STATE.meterData = null;
+        STATE.meterMonthCache = {};
         showToast(receiptSummary.lineSent ? 'อนุมัติสลิป ออกใบเสร็จ PDF และส่งแจ้งเตือน LINE สำเร็จ!' : 'อนุมัติสลิปและสร้างใบเสร็จ PDF สำเร็จ!');
         loadAdminDashboard();
       } catch (err) {
@@ -2376,126 +2631,142 @@
     }
 
     // ==================== ADMIN: DASHBOARD, ROOMS, SETTINGS ====================
+    function renderAdminDashboard(d) {
+      if (!d) return;
+      STATE.adminData = d;
+      if (d.settings) {
+        STATE.settings = syncAssetsFromSettings(Object.assign({}, STATE.settings, d.settings));
+        d.settings = STATE.settings;
+        updateRatesBadge(STATE.settings);
+      }
+      if (Array.isArray(d.news)) {
+        STATE.news = d.news.filter(n => isNewsActiveClient(n.Active));
+        renderPublicNews();
+      }
+      document.getElementById('kpiOcc').textContent = `${d.kpi.occupiedCount}/${d.kpi.totalRooms} (${d.kpi.occupancyRate}%)`;
+      document.getElementById('kpiPaid').textContent = fmtInt(d.kpi.paidIncome) + ' ฿';
+      document.getElementById('kpiUnpaid').textContent = fmtInt(d.kpi.unpaidTotal) + ' ฿';
+      document.getElementById('kpiExp').textContent = fmtInt(d.kpi.totalExpense) + ' ฿';
+      document.getElementById('kpiProfit').textContent = fmtInt(d.kpi.netProfit) + ' ฿';
+      const boundBadge = document.getElementById('newsLineBoundBadge');
+      if (boundBadge) boundBadge.textContent = `ลูกบ้านที่ผูก LINE: ${d.kpi.lineBoundCount || 0} คน`;
+      renderAdminNewsList(d.news || []);
+
+      const cats = (Array.isArray(STATE.settings.EXPENSE_CATEGORIES) && STATE.settings.EXPENSE_CATEGORIES.length)
+        ? STATE.settings.EXPENSE_CATEGORIES
+        : ['ค่าน้ำประปารวม', 'ค่าไฟฟ้ารวม', 'ค่าซ่อมบำรุง', 'อื่นๆ'];
+      document.getElementById('expCat').innerHTML = cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+      document.getElementById('expList').innerHTML = d.expenses.length ? d.expenses.map(e => `
+        <div class="py-2.5 flex justify-between items-center gap-2">
+          <div><b>${escHtml(e.Category)}</b> — ${escHtml(e.Description || '-')}</div>
+          <div class="flex items-center gap-3"><span class="font-bold text-rose-600">${fmtInt(e.Amount)} ฿</span>
+            <button onclick="deleteExpense('${escHtml(e.ExpenseID)}')" class="text-rose-600 font-semibold">ลบ</button></div>
+        </div>`).join('') : '<div class="text-slate-400 py-2">ยังไม่มีรายจ่ายเดือนนี้</div>';
+
+      document.getElementById('adminPayList').innerHTML = d.payments.slice(0, 30).map(p => {
+        const isApproved = p.Status === 'อนุมัติแล้ว';
+        return `
+          <div class="border rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-2.5 ${isApproved ? 'bg-emerald-50/40' : ''}">
+            <div>
+              <div class="font-bold text-blue-900 text-base">ห้อง ${escHtml(p.RoomID)} — ${fmtInt(p.Amount)} ฿</div>
+              <div class="text-slate-600 text-sm">บิล ${escHtml(p.InvoiceID)}${p.ReceiptNo ? ' | ใบเสร็จ ' + escHtml(p.ReceiptNo) : ''}</div>
+              <div class="flex flex-wrap gap-2.5 mt-1.5 text-sm">
+                <span class="font-semibold ${isApproved ? 'text-emerald-700' : 'text-amber-700'}">${escHtml(p.Status)}</span>
+                ${p.SlipURL ? `<a href="${p.SlipURL}" target="_blank" class="text-indigo-600 underline">ดูรูปสลิป</a>` : ''}
+                ${p.ReceiptPdfURL ? `<a href="${p.ReceiptPdfURL}" target="_blank" class="text-emerald-700 underline">เปิดใบเสร็จ Drive</a>` : ''}
+              </div>
+            </div>
+            <div class="flex gap-2">
+              ${p.Status === 'รอตรวจสอบ'
+                ? `<button onclick="approvePayment('${escHtml(p.PaymentID)}')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold shadow-sm text-sm">อนุมัติ & ออกใบเสร็จ</button>`
+                : `<button onclick="downloadDocumentPdf('${escHtml(p.InvoiceID)}', 'receipt')" class="px-3.5 py-2 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl font-semibold text-sm">โหลดใบเสร็จ PDF</button>`}
+            </div>
+          </div>`;
+      }).join('') || '<div class="text-slate-400">ยังไม่มีรายการ</div>';
+
+      document.getElementById('adminBookList').innerHTML = d.bookings.slice(0, 30).map(b => `
+        <div class="border rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-2.5">
+          <div>
+            <div class="font-bold text-blue-900 text-base">ห้อง ${escHtml(b.RoomID)} — ${escHtml(b.GuestName)}</div>
+            <div class="text-slate-600 text-sm">โทร ${escHtml(b.Phone)} | เข้าพัก ${escHtml(String(b.CheckInDate).slice(0, 10))} | <b>${escHtml(b.Status)}</b></div>
+            ${b.SlipURL ? `<div class="mt-1 text-sm"><a href="${b.SlipURL}" target="_blank" class="text-indigo-600 underline">ดูสลิปมัดจำ</a></div>` : ''}
+          </div>
+          ${b.Status === 'รอแอดมินยืนยัน' ? `<button onclick="approveBooking('${escHtml(b.BookingID)}')" class="px-3.5 py-2 bg-blue-900 text-white rounded-xl font-semibold text-sm">ยืนยันจอง</button>` : ''}
+        </div>`).join('') || '<div class="text-slate-400">ยังไม่มีรายการจอง</div>';
+
+      document.getElementById('adminRoomList').innerHTML = d.rooms.map(r => `
+        <div class="py-3 flex flex-wrap justify-between items-center gap-2.5">
+          <div>
+            <div><b>ห้อง ${escHtml(r.RoomID)}</b> (ชั้น ${escHtml(r.Floor)}) — ${fmtInt(r.BaseRent)} ฿</div>
+            ${r.TenantName ? `<div class="text-sm text-slate-500">ผู้เช่า: ${escHtml(r.TenantName)} (${escHtml(r.TenantPhone || '-')}) ${r.LineBound ? '<span class="text-emerald-600 font-semibold">• ผูก LINE แล้ว</span>' : ''}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="rmst_${escHtml(r.RoomID)}" class="border rounded-xl px-3 py-1.5 text-sm sm:text-base">
+              ${['ว่าง', 'จองแล้ว', 'มีผู้เช่า', 'ปิดปรับปรุง'].map(st => `<option ${r.Status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+            <button onclick="updateRoomStatus('${escHtml(r.RoomID)}', ${Number(r.BaseRent)}, ${Number(r.Deposit || 0)})" class="px-3.5 py-1.5 bg-blue-900 text-white rounded-xl text-sm sm:text-base font-semibold">บันทึก</button>
+          </div>
+        </div>`).join('');
+
+      document.getElementById('adminMaintList').innerHTML = d.maintenance.slice(0, 30).map(m => `
+        <div class="border rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-2.5">
+          <div>
+            <div class="font-bold text-blue-900 text-base">ห้อง ${escHtml(m.RoomID)}: ${escHtml(m.Title)}</div>
+            <div class="text-slate-600 text-sm">${escHtml(m.Description || '')}</div>
+            ${m.PhotoURL ? `<div class="mt-1 text-sm"><a href="${m.PhotoURL}" target="_blank" class="text-indigo-600 underline">ดูรูปประกอบแจ้งซ่อม</a></div>` : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="mtst_${escHtml(m.TicketID)}" class="border rounded-xl px-3 py-1.5 text-sm sm:text-base">
+              ${['รอดำเนินการ', 'กำลังซ่อม', 'เสร็จสิ้น'].map(st => `<option ${m.Status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+            <button onclick="updateMaintStatus('${escHtml(m.TicketID)}')" class="px-3.5 py-1.5 bg-blue-900 text-white rounded-xl text-sm sm:text-base font-semibold">อัปเดต</button>
+          </div>
+        </div>`).join('') || '<div class="text-slate-400">ยังไม่มีรายการแจ้งซ่อม</div>';
+
+      const s = d.settings || {};
+      [
+        'PROPERTY_NAME', 'RECEIPT_PHONE', 'RECEIPT_ADDRESS', 'RECEIPT_TAX_ID', 'RECEIPT_RECEIVER',
+        'MONTHLY_RATE_INFO', 'DAILY_RATE_INFO', 'FACILITIES',
+        'ELEC_RATE', 'WATER_RATE', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'RECEIPT_NOTE',
+        'LIFF_ID', 'GAS_WEB_APP_URL', 'ADMIN_LINE_UIDS',
+        'ADMIN_1_NAME', 'ADMIN_1_USER', 'ADMIN_2_NAME', 'ADMIN_2_USER'
+      ].forEach(k => {
+        const el = document.getElementById('set_' + k);
+        if (el) el.value = (s[k] !== undefined && s[k] !== null) ? s[k] : '';
+      });
+      document.getElementById('set_LINE_CHANNEL_ACCESS_TOKEN').value = '';
+      document.getElementById('set_ADMIN_1_PASS').value = '';
+      document.getElementById('set_ADMIN_2_PASS').value = '';
+
+      const sigSrc = STATE.pendingSigBase64 || s.SIGNATURE_DATA_URI || STATE.assetCache.sigUri || '';
+      document.getElementById('sigPreviewWrap').innerHTML = sigSrc
+        ? `<img src="${sigSrc}" class="max-h-16 object-contain">`
+        : '<span class="text-slate-400 text-sm">ยังไม่ได้อัปโหลดลายเซ็น</span>';
+      const qrSrc = STATE.pendingQrBase64 || s.PAYMENT_QR_DATA_URI || STATE.assetCache.qrUri || '';
+      document.getElementById('qrPreviewWrap').innerHTML = qrSrc
+        ? `<img src="${qrSrc}" class="max-h-24 object-contain">`
+        : '<span class="text-slate-400 text-sm">ยังไม่ได้อัปโหลดรูป QR Code</span>';
+      renderAdminDormPhotos();
+    }
+
+    function prefetchAdminDashboardSilently() {
+      if (!STATE.isAdmin || STATE.adminData || adminPrefetchPromise) return;
+      const ym = document.getElementById('dashMonth').value;
+      adminPrefetchPromise = callApi('getAdminDashboard', { billingMonth: ym })
+        .then(d => {
+          if (d && !STATE.adminData) renderAdminDashboard(d);
+        })
+        .catch(() => {})
+        .finally(() => { adminPrefetchPromise = null; });
+    }
+
     async function loadAdminDashboard() {
       showLoader('กำลังโหลดข้อมูลผู้ดูแล...');
       try {
         const d = await callApi('getAdminDashboard', {
           billingMonth: document.getElementById('dashMonth').value
         });
-        STATE.adminData = d;
-        if (d.settings) {
-          STATE.settings = syncAssetsFromSettings(Object.assign({}, STATE.settings, d.settings));
-          d.settings = STATE.settings;
-          updateRatesBadge(STATE.settings);
-        }
-        if (Array.isArray(d.news)) {
-          STATE.news = d.news.filter(n => isNewsActiveClient(n.Active));
-          renderPublicNews();
-        }
-        document.getElementById('kpiOcc').textContent = `${d.kpi.occupiedCount}/${d.kpi.totalRooms} (${d.kpi.occupancyRate}%)`;
-        document.getElementById('kpiPaid').textContent = fmtInt(d.kpi.paidIncome) + ' ฿';
-        document.getElementById('kpiUnpaid').textContent = fmtInt(d.kpi.unpaidTotal) + ' ฿';
-        document.getElementById('kpiExp').textContent = fmtInt(d.kpi.totalExpense) + ' ฿';
-        document.getElementById('kpiProfit').textContent = fmtInt(d.kpi.netProfit) + ' ฿';
-        const boundBadge = document.getElementById('newsLineBoundBadge');
-        if (boundBadge) boundBadge.textContent = `ลูกบ้านที่ผูก LINE: ${d.kpi.lineBoundCount || 0} คน`;
-        renderAdminNewsList(d.news || []);
-
-        const cats = (Array.isArray(STATE.settings.EXPENSE_CATEGORIES) && STATE.settings.EXPENSE_CATEGORIES.length)
-          ? STATE.settings.EXPENSE_CATEGORIES
-          : ['ค่าน้ำประปารวม', 'ค่าไฟฟ้ารวม', 'ค่าซ่อมบำรุง', 'อื่นๆ'];
-        document.getElementById('expCat').innerHTML = cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
-        document.getElementById('expList').innerHTML = d.expenses.length ? d.expenses.map(e => `
-          <div class="py-2.5 flex justify-between items-center gap-2">
-            <div><b>${escHtml(e.Category)}</b> — ${escHtml(e.Description || '-')}</div>
-            <div class="flex items-center gap-3"><span class="font-bold text-rose-600">${fmtInt(e.Amount)} ฿</span>
-              <button onclick="deleteExpense('${escHtml(e.ExpenseID)}')" class="text-rose-600 font-semibold">ลบ</button></div>
-          </div>`).join('') : '<div class="text-slate-400 py-2">ยังไม่มีรายจ่ายเดือนนี้</div>';
-
-        document.getElementById('adminPayList').innerHTML = d.payments.slice(0, 30).map(p => {
-          const isApproved = p.Status === 'อนุมัติแล้ว';
-          return `
-            <div class="border rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-2.5 ${isApproved ? 'bg-emerald-50/40' : ''}">
-              <div>
-                <div class="font-bold text-blue-900 text-base">ห้อง ${escHtml(p.RoomID)} — ${fmtInt(p.Amount)} ฿</div>
-                <div class="text-slate-600 text-sm">บิล ${escHtml(p.InvoiceID)}${p.ReceiptNo ? ' | ใบเสร็จ ' + escHtml(p.ReceiptNo) : ''}</div>
-                <div class="flex flex-wrap gap-2.5 mt-1.5 text-sm">
-                  <span class="font-semibold ${isApproved ? 'text-emerald-700' : 'text-amber-700'}">${escHtml(p.Status)}</span>
-                  ${p.SlipURL ? `<a href="${p.SlipURL}" target="_blank" class="text-indigo-600 underline">ดูรูปสลิป</a>` : ''}
-                  ${p.ReceiptPdfURL ? `<a href="${p.ReceiptPdfURL}" target="_blank" class="text-emerald-700 underline">เปิดใบเสร็จ Drive</a>` : ''}
-                </div>
-              </div>
-              <div class="flex gap-2">
-                ${p.Status === 'รอตรวจสอบ'
-                  ? `<button onclick="approvePayment('${escHtml(p.PaymentID)}')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold shadow-sm text-sm">อนุมัติ & ออกใบเสร็จ</button>`
-                  : `<button onclick="downloadDocumentPdf('${escHtml(p.InvoiceID)}', 'receipt')" class="px-3.5 py-2 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl font-semibold text-sm">โหลดใบเสร็จ PDF</button>`}
-              </div>
-            </div>`;
-        }).join('') || '<div class="text-slate-400">ยังไม่มีรายการ</div>';
-
-        document.getElementById('adminBookList').innerHTML = d.bookings.slice(0, 30).map(b => `
-          <div class="border rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-2.5">
-            <div>
-              <div class="font-bold text-blue-900 text-base">ห้อง ${escHtml(b.RoomID)} — ${escHtml(b.GuestName)}</div>
-              <div class="text-slate-600 text-sm">โทร ${escHtml(b.Phone)} | เข้าพัก ${escHtml(String(b.CheckInDate).slice(0, 10))} | <b>${escHtml(b.Status)}</b></div>
-              ${b.SlipURL ? `<div class="mt-1 text-sm"><a href="${b.SlipURL}" target="_blank" class="text-indigo-600 underline">ดูสลิปมัดจำ</a></div>` : ''}
-            </div>
-            ${b.Status === 'รอแอดมินยืนยัน' ? `<button onclick="approveBooking('${escHtml(b.BookingID)}')" class="px-3.5 py-2 bg-blue-900 text-white rounded-xl font-semibold text-sm">ยืนยันจอง</button>` : ''}
-          </div>`).join('') || '<div class="text-slate-400">ยังไม่มีรายการจอง</div>';
-
-        document.getElementById('adminRoomList').innerHTML = d.rooms.map(r => `
-          <div class="py-3 flex flex-wrap justify-between items-center gap-2.5">
-            <div>
-              <div><b>ห้อง ${escHtml(r.RoomID)}</b> (ชั้น ${escHtml(r.Floor)}) — ${fmtInt(r.BaseRent)} ฿</div>
-              ${r.TenantName ? `<div class="text-sm text-slate-500">ผู้เช่า: ${escHtml(r.TenantName)} (${escHtml(r.TenantPhone || '-')}) ${r.LineBound ? '<span class="text-emerald-600 font-semibold">• ผูก LINE แล้ว</span>' : ''}</div>` : ''}
-            </div>
-            <div class="flex items-center gap-2">
-              <select id="rmst_${escHtml(r.RoomID)}" class="border rounded-xl px-3 py-1.5 text-sm sm:text-base">
-                ${['ว่าง', 'จองแล้ว', 'มีผู้เช่า', 'ปิดปรับปรุง'].map(st => `<option ${r.Status === st ? 'selected' : ''}>${st}</option>`).join('')}
-              </select>
-              <button onclick="updateRoomStatus('${escHtml(r.RoomID)}', ${Number(r.BaseRent)}, ${Number(r.Deposit || 0)})" class="px-3.5 py-1.5 bg-blue-900 text-white rounded-xl text-sm sm:text-base font-semibold">บันทึก</button>
-            </div>
-          </div>`).join('');
-
-        document.getElementById('adminMaintList').innerHTML = d.maintenance.slice(0, 30).map(m => `
-          <div class="border rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-2.5">
-            <div>
-              <div class="font-bold text-blue-900 text-base">ห้อง ${escHtml(m.RoomID)}: ${escHtml(m.Title)}</div>
-              <div class="text-slate-600 text-sm">${escHtml(m.Description || '')}</div>
-              ${m.PhotoURL ? `<div class="mt-1 text-sm"><a href="${m.PhotoURL}" target="_blank" class="text-indigo-600 underline">ดูรูปประกอบแจ้งซ่อม</a></div>` : ''}
-            </div>
-            <div class="flex items-center gap-2">
-              <select id="mtst_${escHtml(m.TicketID)}" class="border rounded-xl px-3 py-1.5 text-sm sm:text-base">
-                ${['รอดำเนินการ', 'กำลังซ่อม', 'เสร็จสิ้น'].map(st => `<option ${m.Status === st ? 'selected' : ''}>${st}</option>`).join('')}
-              </select>
-              <button onclick="updateMaintStatus('${escHtml(m.TicketID)}')" class="px-3.5 py-1.5 bg-blue-900 text-white rounded-xl text-sm sm:text-base font-semibold">อัปเดต</button>
-            </div>
-          </div>`).join('') || '<div class="text-slate-400">ยังไม่มีรายการแจ้งซ่อม</div>';
-
-        const s = d.settings || {};
-        [
-          'PROPERTY_NAME', 'RECEIPT_PHONE', 'RECEIPT_ADDRESS', 'RECEIPT_TAX_ID', 'RECEIPT_RECEIVER',
-          'MONTHLY_RATE_INFO', 'DAILY_RATE_INFO', 'FACILITIES',
-          'ELEC_RATE', 'WATER_RATE', 'DUE_DAY', 'LATE_FEE_PER_DAY', 'BANK_INFO', 'RECEIPT_NOTE',
-          'LIFF_ID', 'GAS_WEB_APP_URL', 'ADMIN_LINE_UIDS',
-          'ADMIN_1_NAME', 'ADMIN_1_USER', 'ADMIN_2_NAME', 'ADMIN_2_USER'
-        ].forEach(k => {
-          const el = document.getElementById('set_' + k);
-          if (el) el.value = (s[k] !== undefined && s[k] !== null) ? s[k] : '';
-        });
-        document.getElementById('set_LINE_CHANNEL_ACCESS_TOKEN').value = '';
-        document.getElementById('set_ADMIN_1_PASS').value = '';
-        document.getElementById('set_ADMIN_2_PASS').value = '';
-
-        const sigSrc = STATE.pendingSigBase64 || s.SIGNATURE_DATA_URI || STATE.assetCache.sigUri || '';
-        document.getElementById('sigPreviewWrap').innerHTML = sigSrc
-          ? `<img src="${sigSrc}" class="max-h-16 object-contain">`
-          : '<span class="text-slate-400 text-sm">ยังไม่ได้อัปโหลดลายเซ็น</span>';
-        const qrSrc = STATE.pendingQrBase64 || s.PAYMENT_QR_DATA_URI || STATE.assetCache.qrUri || '';
-        document.getElementById('qrPreviewWrap').innerHTML = qrSrc
-          ? `<img src="${qrSrc}" class="max-h-24 object-contain">`
-          : '<span class="text-slate-400 text-sm">ยังไม่ได้อัปโหลดรูป QR Code</span>';
-        renderAdminDormPhotos();
+        renderAdminDashboard(d);
       } catch (err) { showToast(err.message, true); }
       finally { hideLoader(); }
     }
@@ -2552,6 +2823,7 @@
       try {
         await callApi('approveBooking', { bookingId });
         STATE.meterData = null;
+        STATE.meterMonthCache = {};
         showToast('ยืนยันจองเรียบร้อย');
         loadAdminDashboard();
       } catch (err) { showToast(err.message, true); }
@@ -2568,6 +2840,7 @@
           status: document.getElementById('rmst_' + roomId).value
         });
         STATE.meterData = null;
+        STATE.meterMonthCache = {};
         showToast('อัปเดตสถานะห้องแล้ว');
         loadAdminDashboard();
       } catch (err) { showToast(err.message, true); }
@@ -2593,6 +2866,7 @@
           initElec: document.getElementById('tnNewElec').value
         });
         STATE.meterData = null;
+        STATE.meterMonthCache = {};
         ['tnNewRoom', 'tnNewName', 'tnNewPhone', 'tnNewAddress', 'tnNewDeposit', 'tnNewStart', 'tnNewWater', 'tnNewElec'].forEach(id => {
           document.getElementById(id).value = '';
         });
@@ -2670,6 +2944,7 @@
         STATE.assetCache = {};
         saveAssetCache({});
         STATE.meterData = null;
+        STATE.meterMonthCache = {};
 
         Object.assign(STATE.settings, {
           ...payload,
