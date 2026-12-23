@@ -60,7 +60,7 @@
       <nav id="mainNav" class="hidden flex gap-2 text-sm sm:text-base">
         <button onclick="switchMainView('public')" id="nav-public" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 font-semibold">🏠 ห้องพัก</button>
         <button onclick="switchMainView('tenant')" id="nav-tenant" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 font-semibold">👤 ผู้เช่า</button>
-        <button onclick="switchMainView('admin')" id="nav-admin" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 font-semibold">🔐 แอดมิน</button>
+        <button onclick="switchMainView('admin')" id="nav-admin" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 font-semibold">⚙️ แอดมิน</button>
       </nav>
       <div id="tenantOnlyBadge" class="hidden flex items-center gap-2 text-sm sm:text-base">
         <span class="px-3.5 py-2 rounded-xl bg-white text-blue-900 font-bold">สำหรับผู้เช่า</span>
@@ -89,7 +89,7 @@
       <!-- ข้อมูลรายวัน / รายเดือน & สิ่งอำนวยความสะดวก -->
       <div id="pubInfoWrap" class="grid md:grid-cols-2 gap-3.5">
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow space-y-2.5 text-sm sm:text-base">
-          <div class="font-bold text-blue-900 text-base sm:text-lg">💰 อัตราค่าบริการห้องพัก</div>
+          <div class="font-bold text-blue-900 text-base sm:text-lg">🏷️ อัตราค่าบริการห้องพัก</div>
           <div id="pubMonthlyRate" class="p-3 bg-blue-50 border border-blue-100 rounded-xl text-blue-900"></div>
           <div id="pubDailyRate" class="p-3 bg-emerald-50 border border-emerald-100 rounded-xl text-emerald-900"></div>
         </div>
@@ -102,7 +102,7 @@
       <!-- แกลเลอรีรูปภาพหอพัก -->
       <div id="pubGalleryWrap" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="font-bold text-slate-800 text-lg sm:text-xl">🖼️ ภาพบรรยากาศ & ห้องพัก</h2>
+          <h2 class="font-bold text-slate-800 text-lg sm:text-xl">📸 ภาพบรรยากาศ & ห้องพัก</h2>
           <select id="pubPhotoFilter" onchange="renderPublicGallery()" class="text-sm sm:text-base border rounded-xl px-3 py-1.5 bg-white">
             <option value="all">ทุกหมวดหมู่</option>
             <option value="บรรยากาศหอพัก">บรรยากาศหอพัก</option>
@@ -128,7 +128,7 @@
     <!-- ==================== 2. TENANT VIEW ==================== -->
     <section id="view-tenant" class="hidden space-y-5">
       <div id="tenantBindBox" class="bg-white rounded-2xl p-6 shadow max-w-md mx-auto space-y-4">
-        <h2 class="font-bold text-blue-900 text-xl">🔑 ยืนยันตัวตนผู้เช่า</h2>
+        <h2 class="font-bold text-blue-900 text-xl">🔐 ยืนยันตัวตนผู้เช่า</h2>
         <div id="tenantLineStatus"></div>
         <p class="text-sm sm:text-base text-slate-600">กรอกเลขห้องและเบอร์โทรศัพท์ที่ลงทะเบียนไว้กับหอพัก เพื่อดูบิล แนบสลิป รับประกาศ และดาวน์โหลดใบเสร็จ</p>
         <div class="space-y-3 text-base">
@@ -145,6 +145,7 @@
       </div>
 
       <div id="tenantDashBox" class="hidden space-y-5">
+        <div id="tnDashLineBanner"></div>
         <div class="bg-white rounded-2xl p-5 shadow flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="text-sm text-slate-500">ยินดีต้อนรับผู้เช่า</div>
@@ -163,7 +164,7 @@
 
         <div class="grid md:grid-cols-2 gap-4">
           <div class="bg-white rounded-2xl p-5 shadow space-y-3 text-base">
-            <h3 class="font-bold text-slate-800 text-lg">🛠️ แจ้งซ่อม</h3>
+            <h3 class="font-bold text-slate-800 text-lg">🔧 แจ้งซ่อม</h3>
             <input id="mtTitle" type="text" placeholder="หัวข้อ เช่น ก๊อกน้ำรั่ว, แอร์ไม่เย็น" class="w-full border rounded-xl px-3.5 py-2.5 text-base">
             <textarea id="mtDesc" rows="2" placeholder="รายละเอียดเพิ่มเติม..." class="w-full border rounded-xl px-3.5 py-2.5 text-base"></textarea>
             <input id="mtPhoto" type="file" accept="image/*" class="w-full text-sm">
@@ -222,7 +223,7 @@
         <aside id="adminSidebarDrawer" class="fixed top-0 left-0 bottom-0 z-50 w-72 max-w-[85vw] bg-white shadow-2xl transform -translate-x-full transition-transform duration-200 ease-out flex flex-col">
           <div class="bg-blue-900 text-white px-4 py-4 flex items-center justify-between">
             <div>
-              <div class="font-bold text-lg">🧭 เมนูผู้ดูแลหอพัก</div>
+              <div class="font-bold text-lg">⚙️ เมนูผู้ดูแลหอพัก</div>
               <div class="text-xs text-blue-200">เลือกหัวข้อที่ต้องการจัดการ</div>
             </div>
             <button type="button" onclick="closeAdminSidebar()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-lg">✕</button>
@@ -232,7 +233,7 @@
             <button onclick="selectAdminTab('overview')" id="adtab-overview" class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>📊</span><span>ภาพรวม & บัญชี</span></button>
             <button onclick="selectAdminTab('payments')" id="adtab-payments" class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>💳</span><span>ตรวจสลิป & ใบเสร็จ</span></button>
             <button onclick="selectAdminTab('rooms')" id="adtab-rooms" class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>🚪</span><span>ห้องพัก & ผู้เช่า</span></button>
-            <button onclick="selectAdminTab('maintenance')" id="adtab-maintenance" class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>🛠️</span><span>แจ้งซ่อม</span></button>
+            <button onclick="selectAdminTab('maintenance')" id="adtab-maintenance" class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>🔧</span><span>แจ้งซ่อม</span></button>
             <button onclick="selectAdminTab('news')" id="adtab-news" class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>📢</span><span>ประกาศ & ส่ง LINE ลูกบ้าน</span></button>
             <button onclick="selectAdminTab('settings')" id="adtab-settings" class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-base flex items-center gap-2.5"><span>⚙️</span><span>ตั้งค่า รูปหอพัก & ลายเซ็น</span></button>
           </div>
@@ -279,14 +280,15 @@
               <button onclick="openBatchInvoicePreview()" class="px-4 py-2.5 bg-blue-900 hover:bg-blue-950 text-white rounded-xl font-semibold shadow">พรีวิวใบแจ้งหนี้ก่อนส่ง</button>
             </div>
           </div>
+
           <div class="overflow-x-auto">
             <table class="w-full text-sm sm:text-base border-collapse min-w-[940px]">
               <thead class="bg-slate-100 text-slate-700">
                 <tr>
                   <th class="p-2.5 text-center w-10"><input type="checkbox" id="chkAllMeters" checked onchange="toggleAllMeterChecks(this.checked)" class="w-4 h-4"></th>
                   <th class="p-2.5 text-left">ห้อง / ผู้เช่า</th>
-                  <th class="p-2.5 text-center">💧 น้ำ (เก่า→ใหม่)</th>
-                  <th class="p-2.5 text-center">⚡ ไฟ (เก่า→ใหม่)</th>
+                  <th class="p-2.5 text-center">💧 น้ำ (เก่า → ใหม่)</th>
+                  <th class="p-2.5 text-center">⚡ ไฟ (เก่า → ใหม่)</th>
                   <th class="p-2.5 text-right">ค่าเช่า</th>
                   <th class="p-2.5 text-center">ค่าปรับ / ส่วนลด</th>
                   <th class="p-2.5 text-right">ยอดรวม</th>
@@ -312,6 +314,7 @@
             <div class="bg-white rounded-2xl p-4 shadow"><div class="text-slate-500">รายจ่ายรวม</div><div id="kpiExp" class="text-2xl font-bold text-rose-600 mt-1">-</div></div>
             <div class="bg-white rounded-2xl p-4 shadow col-span-2 md:col-span-1"><div class="text-slate-500">กำไรสุทธิ</div><div id="kpiProfit" class="text-2xl font-bold text-indigo-700 mt-1">-</div></div>
           </div>
+
           <div class="bg-white rounded-2xl p-5 shadow space-y-3.5 text-base">
             <h3 class="font-bold text-slate-800 text-lg">💸 บันทึกรายจ่ายหอพัก</h3>
             <div class="grid sm:grid-cols-4 gap-2.5">
@@ -335,7 +338,7 @@
             <div id="adminPayList" class="space-y-2.5"></div>
           </div>
           <div class="bg-white rounded-2xl p-5 shadow space-y-3 text-sm sm:text-base">
-            <h3 class="font-bold text-slate-800 text-lg">📝 คำขอจองห้องพัก</h3>
+            <h3 class="font-bold text-slate-800 text-lg">📋 คำขอจองห้องพัก</h3>
             <div id="adminBookList" class="space-y-2.5"></div>
           </div>
         </div>
@@ -364,7 +367,7 @@
 
         <!-- TAB: MAINTENANCE -->
         <div id="adsec-maintenance" class="hidden bg-white rounded-2xl p-5 shadow space-y-3 text-sm sm:text-base">
-          <h3 class="font-bold text-slate-800 text-lg">🛠️ รายการแจ้งซ่อม</h3>
+          <h3 class="font-bold text-slate-800 text-lg">🔧 รายการแจ้งซ่อม</h3>
           <div id="adminMaintList" class="space-y-2.5"></div>
         </div>
 
@@ -397,6 +400,7 @@
               <button type="button" onclick="submitNews()" class="px-6 py-3 bg-blue-900 hover:bg-blue-950 text-white rounded-xl font-semibold text-base shadow">บันทึกประกาศ & ส่งแจ้งเตือน</button>
             </div>
           </div>
+
           <div class="bg-white rounded-2xl p-5 shadow space-y-3 text-sm sm:text-base">
             <h3 class="font-bold text-slate-800 text-lg">รายการประกาศทั้งหมด</h3>
             <div id="adminNewsList" class="space-y-2.5"></div>
@@ -415,7 +419,7 @@
 
             <!-- ตั้งค่ารายวัน / รายเดือน และสิ่งอำนวยความสะดวก -->
             <div class="sm:col-span-2 bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-3">
-              <div class="font-bold text-blue-900 text-base">💰 ตั้งค่าข้อมูลรายวัน-รายเดือน และสิ่งอำนวยความสะดวก (แสดงหน้าแรก)</div>
+              <div class="font-bold text-blue-900 text-base">🏷️ ตั้งค่าข้อมูลรายวัน-รายเดือน และสิ่งอำนวยความสะดวก (แสดงหน้าแรก)</div>
               <div class="grid sm:grid-cols-2 gap-3">
                 <div>
                   <label class="font-semibold text-slate-700">รายละเอียดห้องพักรายเดือน</label>
@@ -434,7 +438,7 @@
 
             <!-- จัดการรูปภาพหอพัก -->
             <div class="sm:col-span-2 bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3">
-              <div class="font-bold text-amber-900 text-base">🖼️ จัดการรูปภาพหอพัก (อัปโหลดแล้วแสดงบนหน้าแรกทันที)</div>
+              <div class="font-bold text-amber-900 text-base">📸 จัดการรูปภาพหอพัก (อัปโหลดแล้วแสดงบนหน้าแรกทันที)</div>
               <div class="grid sm:grid-cols-3 gap-2.5">
                 <select id="dormPhotoCat" class="border rounded-xl px-3 py-2.5 bg-white">
                   <option value="บรรยากาศหอพัก">บรรยากาศหอพัก</option>
@@ -456,6 +460,7 @@
                 <span class="text-slate-400 text-sm">ยังไม่ได้อัปโหลดลายเซ็น</span>
               </div>
             </div>
+
             <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2">
               <label class="font-bold text-emerald-900 block">📱 รูป QR Code รับเงิน (THAI QR PAYMENT)</label>
               <input id="set_QR_FILE" type="file" accept="image/*" onchange="previewSelectedQr(this)" class="w-full text-sm">
@@ -487,9 +492,9 @@
                   <input id="set_LIFF_ID" placeholder="เช่น 200xxxxxxx-xxxxxxxx" class="w-full border rounded-xl px-3.5 py-2.5 mt-1 bg-white">
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="font-semibold text-slate-700">LINE User ID แอดมิน (รับแจ้งเตือนครบทุกส่วน คั่นด้วยจุลภาค)</label>
+                  <label class="font-semibold text-slate-700">LINE User ID / Group ID แอดมิน (รับแจ้งเตือนและกดตรวจสลิป คั่นด้วยจุลภาค)</label>
                   <div class="flex flex-wrap gap-2 mt-1">
-                    <input id="set_ADMIN_LINE_UIDS" placeholder="เช่น Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,Uyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy" class="flex-1 min-w-[240px] border rounded-xl px-3.5 py-2.5 bg-white">
+                    <input id="set_ADMIN_LINE_UIDS" placeholder="เช่น Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, Cyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy" class="flex-1 min-w-[240px] border rounded-xl px-3.5 py-2.5 bg-white">
                     <button type="button" onclick="testAdminLineNotify()" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-semibold whitespace-nowrap">ทดสอบส่งเข้า LINE แอดมิน</button>
                   </div>
                   <div class="text-xs sm:text-sm text-slate-500 mt-1">* หากเพิ่งแก้ไข Token หรือ UID กรุณากด "บันทึกการตั้งค่าทั้งหมด" ด้านล่างก่อนกดทดสอบ</div>
@@ -516,7 +521,6 @@
                     <input id="set_ADMIN_1_PASS" type="password" autocomplete="new-password" placeholder="••••••••" class="w-full border rounded-lg px-3 py-2 mt-0.5 text-sm">
                   </div>
                 </div>
-
                 <div class="bg-white border rounded-xl p-3.5 space-y-2.5">
                   <div class="font-bold text-slate-800 text-sm">แอดมินคนที่ 2</div>
                   <div>
@@ -578,13 +582,13 @@
     <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]">
       <div class="bg-blue-900 text-white px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div class="font-bold text-base sm:text-lg">👁️ พรีวิวใบแจ้งหนี้ก่อนออกบิล & ส่ง LINE</div>
+          <div class="font-bold text-base sm:text-lg">📄 พรีวิวใบแจ้งหนี้ก่อนออกบิล & ส่ง LINE</div>
           <div id="pvSummaryText" class="text-xs sm:text-sm text-blue-200">-</div>
         </div>
         <div class="flex items-center gap-2 text-sm">
-          <button type="button" onclick="navInvoicePreview(-1)" class="px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg">◀ ก่อนหน้า</button>
+          <button type="button" onclick="navInvoicePreview(-1)" class="px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg">◄ ก่อนหน้า</button>
           <span id="pvCounter" class="px-2 font-bold">1/1</span>
-          <button type="button" onclick="navInvoicePreview(1)" class="px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg">ถัดไป ▶</button>
+          <button type="button" onclick="navInvoicePreview(1)" class="px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg">ถัดไป ►</button>
           <button type="button" onclick="closeModal('modalInvoicePreview')" class="ml-1 text-white/80 hover:text-white text-xl px-1">✕</button>
         </div>
       </div>
@@ -593,7 +597,7 @@
         <button type="button" onclick="downloadCurrentPreviewPdf()" class="px-4 py-2.5 bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 rounded-xl font-semibold">ทดสอบดาวน์โหลด PDF ห้องนี้</button>
         <div class="flex gap-2">
           <button type="button" onclick="closeModal('modalInvoicePreview')" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl font-semibold">กลับไปแก้ไข</button>
-          <button type="button" id="pvConfirmBtn" onclick="confirmIssueAndSendInvoices()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold shadow">✅ ยืนยันออกบิล & สร้าง PDF</button>
+          <button type="button" id="pvConfirmBtn" onclick="confirmIssueAndSendInvoices()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold shadow">ยืนยันออกบิล & สร้าง PDF</button>
         </div>
       </div>
     </div>
@@ -630,7 +634,7 @@
       overview: '📊 ภาพรวม & บัญชี',
       payments: '💳 ตรวจสลิป & ใบเสร็จ',
       rooms: '🚪 ห้องพัก & ผู้เช่า',
-      maintenance: '🛠️ แจ้งซ่อม',
+      maintenance: '🔧 แจ้งซ่อม',
       news: '📢 ประกาศ & ส่ง LINE ลูกบ้าน',
       settings: '⚙️ ตั้งค่า รูปหอพัก & ลายเซ็น'
     };
@@ -645,6 +649,7 @@
 
     const STATE = {
       uid: localStorage.getItem('rr_uid') || '',
+      tenantId: localStorage.getItem('rr_tenant_id') || '',
       adminUser: sessionStorage.getItem('rr_admin_user') || '',
       adminPass: sessionStorage.getItem('rr_admin_pass') || '',
       adminName: sessionStorage.getItem('rr_admin_name') || '',
@@ -664,6 +669,7 @@
       pendingSigBase64: '',
       pendingQrBase64: ''
     };
+
     let PREVIEW_QUEUE = [];
     let PREVIEW_IDX = 0;
     let adminPrefetchPromise = null;
@@ -689,6 +695,18 @@
     function isMobileDevice() {
       return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Line/i.test(navigator.userAgent || '') || window.innerWidth <= 768;
     }
+    function isValidLineUidClient(uid) {
+      return /^U[0-9a-fA-F]{16,}$/.test(String(uid || '').trim());
+    }
+    function normalizeLiffIdClient(rawLiff) {
+      const s = String(rawLiff || '').trim();
+      if (!s || s === 'YOUR_LIFF_ID') return '';
+      return s
+        .replace(/^https?:\/\/liff\.line\.me\//i, '')
+        .replace(/^liff\.line\.me\//i, '')
+        .split(/[?#]/)[0]
+        .trim();
+    }
     function waitWithTimeout(promise, ms) {
       return Promise.race([
         promise,
@@ -697,10 +715,20 @@
     }
     function fmtNum(n) { return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function fmtInt(n) { return Number(n || 0).toLocaleString('th-TH'); }
-    function escHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-    function showLoader(msg) { document.getElementById('loaderText').textContent = msg || 'กำลังประมวลผล...'; document.getElementById('globalLoader').classList.remove('hidden'); }
+    function showLoader(msg) {
+      document.getElementById('loaderText').textContent = msg || 'กำลังประมวลผล...';
+      document.getElementById('globalLoader').classList.remove('hidden');
+    }
     function hideLoader() { document.getElementById('globalLoader').classList.add('hidden'); }
     function isNewsActiveClient(val) {
       const s = String(val ?? '').trim().toLowerCase();
@@ -951,7 +979,6 @@
       const ua = navigator.userAgent || '';
       const isIOS = /iPhone|iPad|iPod/i.test(ua);
       const isLineWebView = /Line\//i.test(ua);
-
       if (isIOS || isLineWebView) {
         const win = window.open(url, '_blank');
         if (!win) {
@@ -1142,111 +1169,219 @@
     }
 
     function buildDocumentCardHtml(item, settings, forPdf, docType) {
+      if (docType === 'receipt') return buildReceiptCardHtml(item, settings, forPdf);
+      // ... โค้ดหน้าใบแจ้งหนี้เดิมคงไว้เหมือนเดิมทั้งหมด ไม่ต้องแก้ไข ...
       const isReceipt = (docType === 'receipt');
       const s = syncAssetsFromSettings(Object.assign({}, STATE.settings || {}, settings || {}));
       const sigSrc = STATE.pendingSigBase64 || s.SIGNATURE_DATA_URI || STATE.assetCache.sigUri || '';
       const qrSrc = STATE.pendingQrBase64 || s.PAYMENT_QR_DATA_URI || STATE.assetCache.qrUri || '';
-      const primaryColor = isReceipt ? '#047857' : '#1e3a8a';
-      const lightBg = isReceipt ? '#ecfdf5' : '#eff6ff';
 
-      const rowsHtml = item.items.map((it, i) => `
-        <tr>
-          <td style="border:1px solid #cbd5e1;padding:7px 8px;text-align:center;">${i + 1}</td>
-          <td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:left;">${escHtml(it.label)}</td>
-          <td style="border:1px solid #cbd5e1;padding:7px 8px;text-align:center;">${fmtInt(it.qty)}</td>
-          <td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:right;">${fmtNum(it.unitPrice)}</td>
-          <td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:right;font-weight:600;">${fmtNum(it.amount)}</td>
+      // โทนสีหลัก: ใบเสร็จ/ใบกำกับภาษีใช้เขียวอมน้ำเงินเข้ม (Emerald Teal) | ใบแจ้งหนี้ใช้น้ำเงินเข้ม (Corporate Navy)
+      const primaryColor = isReceipt ? '#0f766e' : '#1e3a8a';
+      const darkAccent = isReceipt ? '#115e59' : '#172554';
+      const softBg = isReceipt ? '#f0fdfa' : '#eff6ff';
+      const softBorder = isReceipt ? '#99f6e4' : '#bfdbfe';
+      const flexWrapMode = forPdf ? 'nowrap' : 'wrap';
+
+      const subtotal = (item.items || []).reduce((sum, it) => sum + Number(it.amount || 0), 0);
+      const discount = Number(item.discount || 0);
+      const total = Number(item.total || 0);
+
+      const rowsHtml = (item.items || []).map((it, i) => `
+        <tr style="background:${i % 2 === 1 ? '#f8fafc' : '#ffffff'};">
+          <td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;color:#64748b;font-weight:500;">${i + 1}</td>
+          <td style="padding:9px 10px;border-bottom:1px solid #e2e8f0;text-align:left;color:#0f172a;font-weight:500;">${escHtml(it.label)}</td>
+          <td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;color:#334155;font-variant-numeric:tabular-nums;">${fmtInt(it.qty)}</td>
+          <td style="padding:9px 10px;border-bottom:1px solid #e2e8f0;text-align:right;color:#334155;font-variant-numeric:tabular-nums;">${fmtNum(it.unitPrice)}</td>
+          <td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;text-align:right;color:#0f172a;font-weight:600;font-variant-numeric:tabular-nums;">${fmtNum(it.amount)}</td>
         </tr>`).join('');
 
       const lineBadge = (forPdf || isReceipt) ? '' : (
         item.lineUserId
-          ? ' <span style="color:#059669;font-weight:600;">(ผูก LINE แล้ว)</span>'
-          : ' <span style="color:#d97706;">(ยังไม่ผูก LINE)</span>'
+          ? ' <span style="display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:#dcfce7;color:#15803d;font-size:11px;font-weight:600;">ผูก LINE แล้ว</span>'
+          : ' <span style="display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:#fef3c7;color:#b45309;font-size:11px;font-weight:600;">ยังไม่ผูก LINE</span>'
       );
 
-      const metaBoxHtml = isReceipt
+      const docRowsHtml = isReceipt
         ? `
-          <div><strong>เลขที่ใบเสร็จ:</strong> ${escHtml(item.receiptNo || item.invoiceId)}</div>
-          <div><strong>อ้างอิงบิล:</strong> ${escHtml(item.invoiceId)}</div>
-          <div><strong>วันที่รับชำระ:</strong> ${escHtml(item.paidAt || '-')}</div>`
+          <tr>
+            <td style="padding:2.5px 0;color:#64748b;">เลขที่ใบเสร็จ</td>
+            <td style="padding:2.5px 0;text-align:right;font-weight:700;color:${darkAccent};">${escHtml(item.receiptNo || item.invoiceId)}</td>
+          </tr>
+          <tr>
+            <td style="padding:2.5px 0;color:#64748b;">อ้างอิงใบแจ้งหนี้</td>
+            <td style="padding:2.5px 0;text-align:right;font-weight:500;color:#334155;">${escHtml(item.invoiceId)}</td>
+          </tr>
+          <tr>
+            <td style="padding:2.5px 0;color:#64748b;">ประจำรอบบิล</td>
+            <td style="padding:2.5px 0;text-align:right;font-weight:600;color:#0f172a;">${escHtml(item.billingMonth)}</td>
+          </tr>
+          <tr>
+            <td style="padding:2.5px 0;color:#64748b;">วันที่รับชำระ</td>
+            <td style="padding:2.5px 0;text-align:right;font-weight:600;color:#0f766e;">${escHtml(item.paidAt || '-')}</td>
+          </tr>`
         : `
-          <div><strong>Receipt No.:</strong> ${escHtml(item.invoiceId)}</div>
-          <div><strong>รอบบิล:</strong> ${escHtml(item.billingMonth)}</div>
-          <div><strong>ครบกำหนด:</strong> ${escHtml(item.dueDate)}</div>`;
+          <tr>
+            <td style="padding:3px 0;color:#64748b;">เลขที่เอกสาร</td>
+            <td style="padding:3px 0;text-align:right;font-weight:700;color:${darkAccent};">${escHtml(item.invoiceId)}</td>
+          </tr>
+          <tr>
+            <td style="padding:3px 0;color:#64748b;">ประจำรอบบิล</td>
+            <td style="padding:3px 0;text-align:right;font-weight:600;color:#0f172a;">${escHtml(item.billingMonth)}</td>
+          </tr>
+          <tr>
+            <td style="padding:3px 0;color:#64748b;">ครบกำหนดชำระ</td>
+            <td style="padding:3px 0;text-align:right;font-weight:700;color:#b91c1c;">${escHtml(item.dueDate || '-')}</td>
+          </tr>`;
 
-      const noteBoxHtml = isReceipt
-        ? `<div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:10px 14px;font-size:${forPdf ? '12px' : '12.5px'};color:#065f46;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
-            <div><strong>ชำระเงินเรียบร้อยแล้ว (PAID)</strong><br>ได้รับชำระเงินตามรายการข้างต้นครบถ้วนเรียบร้อยแล้ว ขอขอบคุณที่ใช้บริการ</div>
-            <div style="border:2px solid #047857;color:#047857;font-weight:700;padding:4px 12px;border-radius:8px;font-size:13px;white-space:nowrap;">ชำระแล้ว</div>
+      const leftSummaryBoxHtml = isReceipt
+        ? `
+          <div style="margin-top:10px;background:#ecfdf5;border:1px solid #a7f3d0;border-left:4px solid #059669;border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="font-size:12px;color:#065f46;line-height:1.5;">
+              <div style="font-weight:700;font-size:12.5px;">✓ ชำระเงินครบถ้วนเรียบร้อยแล้ว</div>
+              <div>ช่องทางชำระเงิน: โอนเงินผ่านบัญชีธนาคาร (ตรวจสอบสลิปแล้ว)</div>
+            </div>
+            <div style="border:2px solid #059669;color:#059669;background:#ffffff;font-weight:700;padding:3px 10px;border-radius:6px;font-size:11.5px;letter-spacing:0.5px;white-space:nowrap;">PAID</div>
           </div>`
-        : `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:${forPdf ? '11.5px' : '12px'};color:#334155;white-space:pre-line;margin-bottom:16px;">${escHtml(s.RECEIPT_NOTE || DEFAULT_RUNGRUANG_NOTE)}</div>`;
-
-      const leftFooterHtml = isReceipt
-        ? `<div style="font-size:${forPdf ? '12px' : '12.5px'};color:#475569;max-width:58%;">
-            <strong style="color:#047857;">สถานะการชำระเงิน: ชำระเงินครบถ้วนแล้ว</strong><br>
-            ช่องทาง: โอนเงินผ่านบัญชีธนาคาร (ตรวจสอบสลิปแล้ว)<br>
-            รอบบิล: ${escHtml(item.billingMonth)}
-          </div>`
-        : `<div style="display:flex;align-items:center;gap:10px;max-width:62%;">
-            ${qrSrc ? `<img src="${qrSrc}" style="width:76px;height:76px;object-fit:contain;border:1px solid #e2e8f0;border-radius:8px;padding:2px;background:#fff;flex-shrink:0;">` : ''}
-            <div style="font-size:${forPdf ? '12px' : '12.5px'};color:#475569;">
-              <strong style="color:#1e3a8a;">THAI QR PAYMENT:</strong><br>${escHtml(s.BANK_INFO || '')}
+        : `
+          <div style="margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:12px;">
+            ${qrSrc ? `<img src="${qrSrc}" style="width:74px;height:74px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;padding:3px;background:#ffffff;flex-shrink:0;">` : ''}
+            <div style="font-size:12px;color:#334155;line-height:1.55;">
+              <div style="font-weight:700;color:${primaryColor};margin-bottom:2px;">ช่องทางการชำระเงิน (THAI QR PAYMENT)</div>
+              <div>${escHtml(s.BANK_INFO || '-')}</div>
             </div>
           </div>`;
 
+      const remarksHtml = isReceipt
+        ? ''
+        : `
+          <div style="margin-top:14px;background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:8px;padding:9px 12px;font-size:${forPdf ? '11.5px' : '12px'};color:#475569;white-space:pre-line;line-height:1.55;">${escHtml(s.RECEIPT_NOTE || DEFAULT_RUNGRUANG_NOTE)}</div>`;
+
       return `
-        <div style="background:#ffffff;border:2px solid ${primaryColor};border-radius:14px;padding:${forPdf ? '26px 28px' : '18px 20px'};font-family:'Prompt',sans-serif;color:#0f172a;font-size:13.5px;line-height:1.55;">
-          <div style="text-align:center;border-bottom:2px solid ${primaryColor};padding-bottom:12px;margin-bottom:14px;">
-            <div style="font-size:${forPdf ? '22px' : '20px'};font-weight:700;color:${primaryColor};line-height:1.3;">${escHtml(s.PROPERTY_NAME || 'รุ่งเรือง อพาร์ทเม้นท์')}</div>
-            <div style="font-size:12.5px;color:#475569;margin-top:2px;">${escHtml(s.RECEIPT_ADDRESS || '21 หมู่ที่ 2 ต.โคกกรวด อ.เมืองนครราชสีมา จ.นครราชสีมา')}</div>
-            <div style="font-size:12.5px;color:#475569;">โทรศัพท์ ${escHtml(s.RECEIPT_PHONE || '044-938821, 098-585-5772')} | เลขประจำตัวผู้เสียภาษี ${escHtml(s.RECEIPT_TAX_ID || '3 3099 01828 20 3')}</div>
-            <div style="font-size:${forPdf ? '17px' : '16px'};font-weight:700;color:${isReceipt ? '#047857' : '#0f172a'};margin-top:8px;">
-              ${isReceipt ? 'ใบเสร็จรับเงิน (RECEIPT)' : 'ใบแจ้งหนี้'}
-            </div>
-          </div>
-          <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-            <div style="flex:2;min-width:220px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
-              <div><strong>ชื่อผู้เช่า:</strong> ${escHtml(item.tenantName)} <strong>(ห้อง ${escHtml(item.roomId)})</strong></div>
-              <div><strong>ที่อยู่:</strong> ${escHtml(item.tenantAddress || '-')}</div>
-              <div><strong>โทร:</strong> ${escHtml(item.tenantPhone || '-')}${lineBadge}</div>
-            </div>
-            <div style="flex:1;min-width:170px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
-              ${metaBoxHtml}
-            </div>
-          </div>
-          <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:13px;">
-            <thead>
-              <tr style="background:${primaryColor};color:#ffffff;">
-                <th style="border:1px solid ${primaryColor};padding:8px 6px;width:48px;text-align:center;">ลำดับ</th>
-                <th style="border:1px solid ${primaryColor};padding:8px 10px;text-align:left;">รายการ</th>
-                <th style="border:1px solid ${primaryColor};padding:8px 6px;width:68px;text-align:center;">หน่วย</th>
-                <th style="border:1px solid ${primaryColor};padding:8px 10px;width:96px;text-align:right;">ราคา/หน่วย</th>
-                <th style="border:1px solid ${primaryColor};padding:8px 10px;width:110px;text-align:right;">จำนวนเงิน</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-              ${item.discount > 0 ? `
-                <tr style="color:#e11d48;font-weight:600;">
-                  <td colspan="4" style="border:1px solid #cbd5e1;padding:7px 10px;text-align:right;">ส่วนลด</td>
-                  <td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:right;">-${fmtNum(item.discount)}</td>
-                </tr>` : ''}
-              <tr style="background:${lightBg};color:${primaryColor};font-weight:700;">
-                <td colspan="3" style="border:1px solid #cbd5e1;padding:9px 10px;text-align:center;">(${escHtml(bahtTextClient(item.total))})</td>
-                <td style="border:1px solid #cbd5e1;padding:9px 10px;text-align:right;">${isReceipt ? 'ยอดรับชำระรวม' : 'รวม'}</td>
-                <td style="border:1px solid #cbd5e1;padding:9px 10px;text-align:right;font-size:${forPdf ? '15.5px' : '15px'};">${fmtNum(item.total)}</td>
-              </tr>
-            </tbody>
-          </table>
-          ${noteBoxHtml}
-          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;padding-top:4px;">
-            ${leftFooterHtml}
-            <div style="text-align:center;min-width:190px;font-size:12.5px;">
-              <div style="height:46px;display:flex;align-items:flex-end;justify-content:center;margin-bottom:-8px;">
-                ${sigSrc ? `<img src="${sigSrc}" style="max-height:46px;max-width:155px;object-fit:contain;">` : ''}
+        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;font-family:'Prompt',sans-serif;color:#0f172a;font-size:13px;line-height:1.5;">
+          <!-- แถบสีเอกลักษณ์ด้านบน -->
+          <div style="height:7px;background:${primaryColor};"></div>
+
+          <div style="padding:${forPdf ? '24px 28px 26px' : '18px 20px 22px'};">
+            <!-- ส่วนหัวเอกสาร (Header) -->
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:${flexWrapMode};padding-bottom:14px;border-bottom:1.5px solid #e2e8f0;">
+              <div style="flex:1.4;min-width:240px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div style="width:40px;height:40px;border-radius:10px;background:${primaryColor};color:#ffffff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0;">RR</div>
+                  <div>
+                    <div style="font-size:${forPdf ? '20px' : '18.5px'};font-weight:700;color:${darkAccent};line-height:1.25;">${escHtml(s.PROPERTY_NAME || 'รุ่งเรือง อพาร์ทเม้นท์')}</div>
+                    <div style="font-size:11.5px;color:#64748b;margin-top:2px;">เลขประจำตัวผู้เสียภาษี ${escHtml(s.RECEIPT_TAX_ID || '3 3099 01828 20 3')}</div>
+                  </div>
+                </div>
+                <div style="font-size:12px;color:#475569;margin-top:8px;line-height:1.5;">
+                  <div>${escHtml(s.RECEIPT_ADDRESS || '21 หมู่ที่ 2 ต.โคกกรวด อ.เมืองนครราชสีมา จ.นครราชสีมา')}</div>
+                  <div>โทรศัพท์: ${escHtml(s.RECEIPT_PHONE || '044-938821, 098-585-5772')}</div>
+                </div>
               </div>
-              <div>ลงชื่อ ........................ ${isReceipt ? 'ผู้รับเงิน' : 'ผู้วางบิล'}</div>
-              <div style="font-weight:700;margin-top:3px;">(${escHtml(s.RECEIPT_RECEIVER || 'นายวสุรัตน์ รุ่งเรือง')})</div>
+
+              <div style="flex:1;min-width:200px;text-align:right;">
+                <div style="font-size:${forPdf ? '20px' : '18px'};font-weight:700;color:${primaryColor};line-height:1.25;">
+                  ${isReceipt ? 'ใบเสร็จรับเงิน / ใบกำกับภาษี' : 'ใบแจ้งหนี้ / ใบวางบิล'}
+                </div>
+                <div style="font-size:11.5px;font-weight:600;letter-spacing:1.2px;color:#64748b;margin-top:2px;">
+                  ${isReceipt ? 'RECEIPT / TAX INVOICE' : 'INVOICE / BILLING NOTE'}
+                </div>
+                <div style="margin-top:8px;">
+                  <span style="display:inline-block;padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:700;background:${isReceipt ? '#d1fae5' : '#fef3c7'};color:${isReceipt ? '#065f46' : '#92400e'};border:1px solid ${isReceipt ? '#6ee7b7' : '#fcd34d'};">
+                    ${isReceipt ? '✓ ชำระเงินแล้ว (ต้นฉบับ)' : 'รอชำระเงิน (ต้นฉบับ)'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- กล่องข้อมูลผู้เช่า & ข้อมูลเอกสาร -->
+            <div style="display:flex;gap:12px;margin-top:14px;margin-bottom:16px;flex-wrap:${flexWrapMode};">
+              <div style="flex:1.35;min-width:230px;background:#f8fafc;border:1px solid #e2e8f0;border-left:3.5px solid ${primaryColor};border-radius:10px;padding:11px 14px;">
+                <div style="font-size:11px;font-weight:700;color:${primaryColor};letter-spacing:0.6px;margin-bottom:5px;">ข้อมูลลูกค้า / ผู้เช่า (CUSTOMER)</div>
+                <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+                  <span style="font-size:14.5px;font-weight:700;color:#0f172a;">${escHtml(item.tenantName)}</span>
+                  <span style="display:inline-block;padding:1px 9px;border-radius:999px;background:${softBg};border:1px solid ${softBorder};color:${darkAccent};font-size:12px;font-weight:700;">ห้อง ${escHtml(item.roomId)}</span>
+                </div>
+                <div style="font-size:12px;color:#475569;">ที่อยู่: ${escHtml(item.tenantAddress || '-')}</div>
+                <div style="font-size:12px;color:#475569;margin-top:2px;">โทร: ${escHtml(item.tenantPhone || '-')}${lineBadge}</div>
+              </div>
+
+              <div style="flex:1;min-width:205px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:11px 14px;">
+                <div style="font-size:11px;font-weight:700;color:${primaryColor};letter-spacing:0.6px;margin-bottom:5px;">รายละเอียดเอกสาร (DOCUMENT INFO)</div>
+                <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                  <tbody>${docRowsHtml}</tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- ตารางรายการค่าบริการ -->
+            <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+              <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                <thead>
+                  <tr style="background:${primaryColor};color:#ffffff;">
+                    <th style="padding:9px 8px;width:48px;text-align:center;font-weight:600;">ลำดับ</th>
+                    <th style="padding:9px 10px;text-align:left;font-weight:600;">รายการ (Description)</th>
+                    <th style="padding:9px 8px;width:68px;text-align:center;font-weight:600;">จำนวน</th>
+                    <th style="padding:9px 10px;width:96px;text-align:right;font-weight:600;">ราคา/หน่วย</th>
+                    <th style="padding:9px 12px;width:116px;text-align:right;font-weight:600;">จำนวนเงิน (฿)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml}
+                </tbody>
+              </table>
+            </div>
+
+            <!-- สรุปยอดเงิน & ช่องทางชำระ / สถานะ -->
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-top:14px;flex-wrap:${flexWrapMode};">
+              <div style="flex:1.3;min-width:230px;">
+                <div style="background:${softBg};border:1px solid ${softBorder};border-radius:8px;padding:8px 12px;font-size:12.5px;color:${darkAccent};">
+                  <span style="color:#64748b;font-weight:500;">จำนวนเงินตัวอักษร:</span>
+                  <strong style="margin-left:4px;">(${escHtml(bahtTextClient(total))})</strong>
+                </div>
+                ${leftSummaryBoxHtml}
+              </div>
+
+              <div style="flex:0.95;min-width:225px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+                <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                  <tbody>
+                    <tr>
+                      <td style="padding:8px 12px;color:#475569;border-bottom:1px solid #e2e8f0;">รวมเป็นเงิน</td>
+                      <td style="padding:8px 12px;text-align:right;font-weight:600;color:#0f172a;border-bottom:1px solid #e2e8f0;font-variant-numeric:tabular-nums;">${fmtNum(subtotal)}</td>
+                    </tr>
+                    ${discount > 0 ? `
+                    <tr>
+                      <td style="padding:8px 12px;color:#e11d48;border-bottom:1px solid #e2e8f0;">ส่วนลด</td>
+                      <td style="padding:8px 12px;text-align:right;font-weight:600;color:#e11d48;border-bottom:1px solid #e2e8f0;font-variant-numeric:tabular-nums;">-${fmtNum(discount)}</td>
+                    </tr>` : ''}
+                    <tr style="background:${primaryColor};color:#ffffff;">
+                      <td style="padding:10px 12px;font-weight:700;font-size:13px;">${isReceipt ? 'ยอดรับชำระสุทธิ' : 'ยอดชำระสุทธิ'}</td>
+                      <td style="padding:10px 12px;text-align:right;font-weight:700;font-size:${forPdf ? '17px' : '16px'};font-variant-numeric:tabular-nums;">${fmtNum(total)} ฿</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            ${remarksHtml}
+
+            <!-- ส่วนลงลายมือชื่อ -->
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:22px;padding-top:14px;border-top:1px dashed #cbd5e1;flex-wrap:${flexWrapMode};">
+              <div style="flex:1;min-width:190px;text-align:center;font-size:12px;color:#475569;">
+                <div style="height:44px;"></div>
+                <div style="border-bottom:1px dotted #64748b;width:170px;margin:0 auto 5px;"></div>
+                <div style="font-weight:600;color:#334155;">${isReceipt ? 'ผู้ชำระเงิน / ผู้เช่า' : 'ผู้รับใบแจ้งหนี้ / ผู้เช่า'}</div>
+                <div style="color:#64748b;margin-top:2px;">(${escHtml(item.tenantName)})</div>
+              </div>
+
+              <div style="flex:1;min-width:190px;text-align:center;font-size:12px;color:#475569;">
+                <div style="height:44px;display:flex;align-items:flex-end;justify-content:center;margin-bottom:-4px;">
+                  ${sigSrc ? `<img src="${sigSrc}" style="max-height:44px;max-width:155px;object-fit:contain;">` : ''}
+                </div>
+                <div style="border-bottom:1px dotted #64748b;width:170px;margin:0 auto 5px;"></div>
+                <div style="font-weight:700;color:${darkAccent};">${isReceipt ? 'ผู้รับเงิน / ผู้มีอำนาจลงนาม' : 'ผู้วางบิล / ผู้มีอำนาจลงนาม'}</div>
+                <div style="font-weight:600;color:#0f172a;margin-top:2px;">(${escHtml(s.RECEIPT_RECEIVER || 'นายวสุรัตน์ รุ่งเรือง')})</div>
+              </div>
             </div>
           </div>
         </div>`;
@@ -1265,7 +1400,6 @@
       if (document.fonts && document.fonts.ready) {
         await waitWithTimeout(document.fonts.ready.catch(() => {}), 1500);
       }
-
       const host = document.getElementById('pdfRenderHost');
       const mobile = isMobileDevice();
       host.innerHTML = buildDocumentCardHtml(item, settings, true, docType || 'invoice');
@@ -1280,7 +1414,6 @@
             }
           });
         }
-
         // ให้เบราว์เซอร์จัดวาง layout เสร็จก่อนจับภาพ (แก้ปัญหามือถือค้าง/จับภาพว่าง)
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
@@ -1334,7 +1467,6 @@
               }
             }
           });
-
           return Promise.race([
             capturePromise,
             new Promise((_, reject) => setTimeout(() => reject(new Error('การสร้างไฟล์ PDF ใช้เวลานานเกินไปบนอุปกรณ์นี้')), 20000))
@@ -1375,7 +1507,191 @@
         host.innerHTML = '';
       }
     }
+function buildReceiptCardHtml(item, settings, forPdf) {
+      const s = syncAssetsFromSettings(Object.assign({}, STATE.settings || {}, settings || {}));
+      const sigSrc = STATE.pendingSigBase64 || s.SIGNATURE_DATA_URI || STATE.assetCache.sigUri || '';
 
+      // โทนสีหลักให้กลมกลืนกับใบแจ้งหนี้ (เปลี่ยนรหัสสี primaryColor บรรทัดเดียวได้หากต้องการปรับโทน)
+      const primaryColor = '#1e3a8a';
+      const darkAccent = '#0f172a';
+      const softBlueBg = '#eff6ff';
+      const softBlueBorder = '#bfdbfe';
+      const paidGreen = '#059669';
+      const paidDark = '#065f46';
+      const flexWrapMode = forPdf ? 'nowrap' : 'wrap';
+
+      const subtotal = (item.items || []).reduce((sum, it) => sum + Number(it.amount || 0), 0);
+      const discount = Number(item.discount || 0);
+      const total = Number(item.total || 0);
+
+      const rowsHtml = (item.items || []).map((it, i) => `
+        <tr style="background:${i % 2 === 1 ? '#f8fafc' : '#ffffff'};">
+          <td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;color:#64748b;font-weight:500;">${i + 1}</td>
+          <td style="padding:9px 10px;border-bottom:1px solid #e2e8f0;text-align:left;color:#0f172a;font-weight:500;">${escHtml(it.label)}</td>
+          <td style="padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;color:#334155;font-variant-numeric:tabular-nums;">${fmtInt(it.qty)}</td>
+          <td style="padding:9px 10px;border-bottom:1px solid #e2e8f0;text-align:right;color:#334155;font-variant-numeric:tabular-nums;">${fmtNum(it.unitPrice)}</td>
+          <td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;text-align:right;color:#0f172a;font-weight:600;font-variant-numeric:tabular-nums;">${fmtNum(it.amount)}</td>
+        </tr>`).join('');
+
+      return `
+        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;font-family:'Prompt',sans-serif;color:#0f172a;font-size:13px;line-height:1.5;">
+          <!-- แถบสีเอกลักษณ์ด้านบน -->
+          <div style="height:6px;background:linear-gradient(90deg, ${primaryColor} 0%, #2563eb 65%, ${paidGreen} 100%);"></div>
+
+          <div style="padding:${forPdf ? '22px 26px 24px' : '18px 20px 22px'};">
+            <!-- ส่วนหัวเอกสาร (Header) -->
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:${flexWrapMode};padding-bottom:14px;border-bottom:1.5px solid #e2e8f0;">
+              <div style="flex:1.4;min-width:240px;">
+                <div style="display:flex;align-items:center;gap:11px;">
+                  <div style="width:42px;height:42px;border-radius:11px;background:${primaryColor};color:#ffffff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;letter-spacing:0.5px;flex-shrink:0;">RR</div>
+                  <div>
+                    <div style="font-size:${forPdf ? '19.5px' : '18px'};font-weight:700;color:${darkAccent};line-height:1.25;">${escHtml(s.PROPERTY_NAME || 'รุ่งเรือง อพาร์ทเม้นท์')}</div>
+                    <div style="font-size:11.5px;color:#475569;margin-top:2px;">เลขประจำตัวผู้เสียภาษี <strong style="color:#1e293b;">${escHtml(s.RECEIPT_TAX_ID || '3 3099 01828 20 3')}</strong></div>
+                  </div>
+                </div>
+                <div style="font-size:12px;color:#475569;margin-top:8px;line-height:1.55;">
+                  <div>${escHtml(s.RECEIPT_ADDRESS || '21 หมู่ที่ 2 ต.โคกกรวด อ.เมืองนครราชสีมา จ.นครราชสีมา')}</div>
+                  <div>โทรศัพท์: ${escHtml(s.RECEIPT_PHONE || '044-938821, 098-585-5772')}</div>
+                </div>
+              </div>
+
+              <div style="flex:1;min-width:205px;text-align:right;">
+                <div style="font-size:${forPdf ? '20px' : '18px'};font-weight:700;color:${primaryColor};line-height:1.25;">
+                  ใบเสร็จรับเงิน / ใบกำกับภาษี
+                </div>
+                <div style="font-size:11px;font-weight:600;letter-spacing:1.3px;color:#64748b;margin-top:2px;">
+                  RECEIPT / TAX INVOICE
+                </div>
+                <div style="margin-top:9px;">
+                  <span style="display:inline-block;padding:4px 12px;border-radius:999px;font-size:11.5px;font-weight:700;background:#ecfdf5;color:${paidDark};border:1px solid #6ee7b7;">
+                    ✓ ชำระเงินแล้ว • ต้นฉบับ (ORIGINAL)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- การ์ดข้อมูลผู้เช่า & ข้อมูลเอกสาร -->
+            <div style="display:flex;gap:12px;margin-top:14px;margin-bottom:15px;flex-wrap:${flexWrapMode};">
+              <div style="flex:1.3;min-width:230px;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid ${primaryColor};border-radius:10px;padding:11px 14px;">
+                <div style="font-size:10.5px;font-weight:700;color:${primaryColor};letter-spacing:0.7px;margin-bottom:5px;">ข้อมูลลูกค้า / ผู้เช่า (CUSTOMER)</div>
+                <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+                  <span style="font-size:14.5px;font-weight:700;color:#0f172a;">${escHtml(item.tenantName)}</span>
+                  <span style="display:inline-block;padding:1px 9px;border-radius:999px;background:${softBlueBg};border:1px solid ${softBlueBorder};color:${primaryColor};font-size:12px;font-weight:700;">ห้อง ${escHtml(item.roomId)}</span>
+                </div>
+                <div style="font-size:12px;color:#475569;">ที่อยู่: ${escHtml(item.tenantAddress || '-')}</div>
+                <div style="font-size:12px;color:#475569;margin-top:2px;">โทรศัพท์: ${escHtml(item.tenantPhone || '-')}</div>
+              </div>
+
+              <div style="flex:1;min-width:210px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:11px 14px;">
+                <div style="font-size:10.5px;font-weight:700;color:${primaryColor};letter-spacing:0.7px;margin-bottom:5px;">รายละเอียดเอกสาร (DOCUMENT INFO)</div>
+                <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                  <tbody>
+                    <tr>
+                      <td style="padding:2.5px 0;color:#64748b;">เลขที่ใบเสร็จ</td>
+                      <td style="padding:2.5px 0;text-align:right;font-weight:700;color:${primaryColor};">${escHtml(item.receiptNo || item.invoiceId)}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding:2.5px 0;color:#64748b;">อ้างอิงใบแจ้งหนี้</td>
+                      <td style="padding:2.5px 0;text-align:right;font-weight:500;color:#334155;">${escHtml(item.invoiceId)}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding:2.5px 0;color:#64748b;">ประจำรอบบิล</td>
+                      <td style="padding:2.5px 0;text-align:right;font-weight:600;color:#0f172a;">${escHtml(item.billingMonth)}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding:2.5px 0;color:#64748b;">วันที่รับชำระ</td>
+                      <td style="padding:2.5px 0;text-align:right;font-weight:700;color:${paidGreen};">${escHtml(item.paidAt || '-')}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- ตารางรายการค่าบริการ -->
+            <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+              <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                <thead>
+                  <tr style="background:${primaryColor};color:#ffffff;">
+                    <th style="padding:9px 8px;width:46px;text-align:center;font-weight:600;">ลำดับ</th>
+                    <th style="padding:9px 10px;text-align:left;font-weight:600;">รายการ (Description)</th>
+                    <th style="padding:9px 8px;width:66px;text-align:center;font-weight:600;">จำนวน</th>
+                    <th style="padding:9px 10px;width:96px;text-align:right;font-weight:600;">ราคา/หน่วย</th>
+                    <th style="padding:9px 12px;width:116px;text-align:right;font-weight:600;">จำนวนเงิน (฿)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml}
+                </tbody>
+              </table>
+            </div>
+
+            <!-- ส่วนสรุปยอด & การ์ดยืนยันการชำระเงิน -->
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-top:14px;flex-wrap:${flexWrapMode};">
+              <div style="flex:1.3;min-width:230px;">
+                <div style="background:${softBlueBg};border:1px solid ${softBlueBorder};border-radius:8px;padding:8px 12px;font-size:12px;color:${primaryColor};">
+                  <span style="color:#64748b;font-weight:500;">จำนวนเงินตัวอักษร:</span>
+                  <strong style="margin-left:4px;color:${darkAccent};">(${escHtml(bahtTextClient(total))})</strong>
+                </div>
+
+                <div style="margin-top:10px;background:#ecfdf5;border:1px solid #a7f3d0;border-left:4px solid ${paidGreen};border-radius:10px;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                  <div style="display:flex;align-items:flex-start;gap:9px;">
+                    <div style="width:24px;height:24px;border-radius:999px;background:${paidGreen};color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;margin-top:1px;">✓</div>
+                    <div style="font-size:12px;color:${paidDark};line-height:1.5;">
+                      <div style="font-weight:700;font-size:12.5px;">ยืนยันการรับชำระเงินครบถ้วนแล้ว</div>
+                      <div style="color:#047857;">ช่องทาง: โอนเงินผ่านบัญชีธนาคาร (ตรวจสอบสลิปแล้ว)</div>
+                    </div>
+                  </div>
+                  <div style="border:2px solid ${paidGreen};color:${paidGreen};background:#ffffff;font-weight:700;padding:3px 10px;border-radius:6px;font-size:11.5px;letter-spacing:0.8px;white-space:nowrap;">PAID</div>
+                </div>
+              </div>
+
+              <div style="flex:0.95;min-width:225px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+                <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                  <tbody>
+                    <tr>
+                      <td style="padding:8px 12px;color:#475569;border-bottom:1px solid #e2e8f0;">รวมเป็นเงิน</td>
+                      <td style="padding:8px 12px;text-align:right;font-weight:600;color:#0f172a;border-bottom:1px solid #e2e8f0;font-variant-numeric:tabular-nums;">${fmtNum(subtotal)}</td>
+                    </tr>
+                    ${discount > 0 ? `
+                    <tr>
+                      <td style="padding:8px 12px;color:#e11d48;border-bottom:1px solid #e2e8f0;">ส่วนลด</td>
+                      <td style="padding:8px 12px;text-align:right;font-weight:600;color:#e11d48;border-bottom:1px solid #e2e8f0;font-variant-numeric:tabular-nums;">-${fmtNum(discount)}</td>
+                    </tr>` : ''}
+                    <tr style="background:${primaryColor};color:#ffffff;">
+                      <td style="padding:10px 12px;font-weight:700;font-size:13px;">ยอดรับชำระสุทธิ</td>
+                      <td style="padding:10px 12px;text-align:right;font-weight:700;font-size:${forPdf ? '17px' : '16px'};font-variant-numeric:tabular-nums;">${fmtNum(total)} ฿</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- หมายเหตุท้ายใบเสร็จ -->
+            <div style="margin-top:12px;padding:7px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:11.5px;color:#64748b;text-align:center;">
+              เอกสารฉบับนี้ยืนยันการรับชำระเงินครบถ้วนเรียบร้อยแล้ว โปรดเก็บไว้เป็นหลักฐาน • ขอขอบคุณที่ใช้บริการ
+            </div>
+
+            <!-- ส่วนลงลายมือชื่อ -->
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;padding-top:14px;border-top:1px dashed #cbd5e1;flex-wrap:${flexWrapMode};">
+              <div style="flex:1;min-width:190px;text-align:center;font-size:12px;color:#475569;">
+                <div style="height:44px;"></div>
+                <div style="border-bottom:1px dotted #64748b;width:170px;margin:0 auto 5px;"></div>
+                <div style="font-weight:600;color:#334155;">ผู้ชำระเงิน / ผู้เช่า</div>
+                <div style="color:#64748b;margin-top:2px;">(${escHtml(item.tenantName)})</div>
+              </div>
+
+              <div style="flex:1;min-width:190px;text-align:center;font-size:12px;color:#475569;">
+                <div style="height:44px;display:flex;align-items:flex-end;justify-content:center;margin-bottom:-4px;">
+                  ${sigSrc ? `<img src="${sigSrc}" style="max-height:44px;max-width:155px;object-fit:contain;">` : ''}
+                </div>
+                <div style="border-bottom:1px dotted #64748b;width:170px;margin:0 auto 5px;"></div>
+                <div style="font-weight:700;color:${primaryColor};">ผู้รับเงิน / ผู้มีอำนาจลงนาม</div>
+                <div style="font-weight:600;color:#0f172a;margin-top:2px;">(${escHtml(s.RECEIPT_RECEIVER || 'นายวสุรัตน์ รุ่งเรือง')})</div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
     // ==================== GAS & LIFF HELPERS ====================
     function parseLiffStateParams(stateStr) {
       const s = String(stateStr || '');
@@ -1408,17 +1724,17 @@
     function updateTenantLineStatus() {
       const box = document.getElementById('tenantLineStatus');
       if (!box) return;
-      const isRealLine = Boolean(STATE.uid && /^U[0-9a-fA-F]{16,}$/.test(String(STATE.uid).trim()));
-      if (isRealLine) {
-        box.innerHTML = '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm sm:text-base font-semibold">เชื่อมต่อบัญชี LINE แล้ว พร้อมยืนยันเลขห้องเพื่อรับบิล ประกาศ และใบเสร็จ</div>';
+      if (isValidLineUidClient(STATE.uid)) {
+        box.innerHTML = '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm sm:text-base font-semibold">✓ เชื่อมต่อบัญชี LINE แล้ว พร้อมยืนยันเลขห้องเพื่อรับบิล ประกาศ และใบเสร็จ</div>';
       } else {
         box.innerHTML = '<button type="button" onclick="loginWithLiff()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-base">เข้าสู่ระบบด้วย LINE (ผ่าน LIFF)</button>' +
           '<div class="text-xs sm:text-sm text-slate-500 mt-1.5 text-center">แนะนำให้เข้าสู่ระบบด้วย LINE ก่อนผูกห้อง เพื่อให้รับการ์ดแจ้งหนี้ ประกาศ และใบเสร็จได้</div>';
       }
     }
 
-    async function tryGetLiffUserId(liffId) {
-      if (isGasRuntime() || !window.liff || !liffId || liffId === 'YOUR_LIFF_ID') return '';
+    async function tryGetLiffUserId(rawLiffId) {
+      const liffId = normalizeLiffIdClient(rawLiffId);
+      if (isGasRuntime() || !window.liff || !liffId) return '';
       try {
         await waitWithTimeout(liff.init({ liffId }), 4500);
         if (liff.isLoggedIn()) {
@@ -1430,8 +1746,8 @@
     }
 
     async function loginWithLiff() {
-      const liffId = String(STATE.settings.LIFF_ID || '').trim();
-      if (!liffId || liffId === 'YOUR_LIFF_ID') {
+      const liffId = normalizeLiffIdClient(STATE.settings.LIFF_ID);
+      if (!liffId) {
         return showToast('ยังไม่ได้ตั้งค่า LIFF_ID ในชีต Settings', true);
       }
       const liffUrl = 'https://liff.line.me/' + encodeURIComponent(liffId) + '?view=tenant';
@@ -1460,6 +1776,10 @@
       STATE.rooms = data.rooms || [];
       STATE.news = data.news || [];
       STATE.tenant = data.tenant;
+      if (data.tenant && data.tenant.TenantID) {
+        STATE.tenantId = String(data.tenant.TenantID);
+        localStorage.setItem('rr_tenant_id', STATE.tenantId);
+      }
       STATE.isAdmin = Boolean(data.isAdmin);
       if (data.adminInfo) {
         STATE.adminSlot = Number(data.adminInfo.slot || 0);
@@ -1468,9 +1788,8 @@
         sessionStorage.setItem('rr_admin_slot', String(STATE.adminSlot));
         sessionStorage.setItem('rr_admin_user', STATE.adminUser);
         sessionStorage.setItem('rr_admin_name', STATE.adminName);
+        updateAdminUserBadge();
       }
-      updateAdminUserBadge();
-
       const now = new Date();
       const dueDay = Number(STATE.settings.DUE_DAY || 5);
       const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, dueDay);
@@ -1488,19 +1807,25 @@
     }
 
     async function initApp() {
+      // ล้างค่า uid ปลอมที่อาจค้างอยู่จากเวอร์ชันเก่า
+      if (STATE.uid && !isValidLineUidClient(STATE.uid)) {
+        STATE.uid = '';
+        localStorage.removeItem('rr_uid');
+      }
+
       const now = new Date();
       const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       document.getElementById('meterMonth').value = ym;
       document.getElementById('dashMonth').value = ym;
 
       const params = await readUrlParamsAsync();
-      if (params.uid) {
+      if (params.uid && isValidLineUidClient(params.uid)) {
         STATE.uid = params.uid;
         localStorage.setItem('rr_uid', params.uid);
       }
+
       const initialView = params.view || 'public';
       applyTenantOnlyMode(initialView === 'tenant');
-
       if (STATE.tenantOnlyMode) {
         document.getElementById('view-public').classList.add('hidden');
         document.getElementById('view-admin').classList.add('hidden');
@@ -1523,18 +1848,16 @@
 
       if (!hadCache || STATE.tenantOnlyMode) showLoader('กำลังเชื่อมต่อระบบและโหลดข้อมูลหอพัก...');
       try {
-        const cachedLiffId = String(STATE.settings.LIFF_ID || '').trim();
+        const cachedLiffId = normalizeLiffIdClient(STATE.settings.LIFF_ID);
         // เรียก getPublicInit และตรวจ LIFF แบบขนานเพื่อลดเวลาหน่วงตอนเปิดเว็บ
         const liffUidPromise = tryGetLiffUserId(cachedLiffId);
         let data = await callApi('getPublicInit', { uid: STATE.uid });
-
         const detectedUid = await liffUidPromise;
         if (detectedUid && detectedUid !== STATE.uid) {
           STATE.uid = detectedUid;
           localStorage.setItem('rr_uid', detectedUid);
           data = await callApi('getPublicInit', { uid: STATE.uid });
         }
-
         if (!data.isAdmin && (STATE.adminUser || STATE.adminPass)) {
           STATE.adminUser = '';
           STATE.adminPass = '';
@@ -1547,8 +1870,8 @@
         }
         applyPublicInitData(data);
 
-        const freshLiffId = String(STATE.settings.LIFF_ID || '').trim();
-        if (freshLiffId && freshLiffId !== 'YOUR_LIFF_ID' && freshLiffId !== cachedLiffId) {
+        const freshLiffId = normalizeLiffIdClient(STATE.settings.LIFF_ID);
+        if (freshLiffId && freshLiffId !== cachedLiffId) {
           const freshUid = await tryGetLiffUserId(freshLiffId);
           if (freshUid && freshUid !== STATE.uid) {
             STATE.uid = freshUid;
@@ -1557,7 +1880,6 @@
             applyPublicInitData(data);
           }
         }
-
         try {
           localStorage.setItem('rr_public_init_v2', JSON.stringify({
             settings: data.settings,
@@ -1618,7 +1940,7 @@
                 <span class="px-2.5 py-1 rounded-full text-xs sm:text-sm font-semibold ${badge}">${escHtml(r.Status)}</span>
               </div>
               <div class="text-sm text-slate-500 mt-1.5">ชั้น ${escHtml(r.Floor)} • ${escHtml(r.RoomType)}</div>
-              <div class="font-bold text-slate-800 text-base sm:text-lg mt-1">${fmtInt(r.BaseRent)} ฿ / เดือน</div>
+              <div class="font-bold text-slate-800 text-base sm:text-lg mt-1">${fmtInt(r.BaseRent)} ฿/เดือน</div>
             </div>
             ${isFree ? `<button onclick="openBookingModal('${escHtml(r.RoomID)}','${escHtml(r.RoomType)}')" class="w-full py-2.5 bg-blue-900 hover:bg-blue-950 text-white rounded-xl text-sm sm:text-base font-semibold">จองห้องนี้</button>` : ''}
           </div>`;
@@ -1648,7 +1970,7 @@
           phone,
           checkInDate,
           depositAmount: document.getElementById('bkDeposit').value,
-          lineUserId: STATE.uid,
+          lineUserId: isValidLineUidClient(STATE.uid) ? STATE.uid : '',
           slipBase64
         });
         closeModal('modalBooking');
@@ -1659,7 +1981,8 @@
 
     // ==================== TENANT ====================
     async function loadTenantDashboard() {
-      if (!STATE.uid) {
+      const hasRealUid = isValidLineUidClient(STATE.uid);
+      if (!hasRealUid && !STATE.tenantId) {
         document.getElementById('tenantBindBox').classList.remove('hidden');
         document.getElementById('tenantDashBox').classList.add('hidden');
         updateTenantLineStatus();
@@ -1667,14 +1990,23 @@
       }
       showLoader('กำลังโหลดข้อมูลผู้เช่า...');
       try {
-        const data = await callApi('getTenantDashboard', { uid: STATE.uid });
+        const data = await callApi('getTenantDashboard', {
+          uid: hasRealUid ? STATE.uid : '',
+          tenantId: STATE.tenantId || ''
+        });
         if (!data.bound) {
+          STATE.tenantId = '';
+          localStorage.removeItem('rr_tenant_id');
           document.getElementById('tenantBindBox').classList.remove('hidden');
           document.getElementById('tenantDashBox').classList.add('hidden');
           updateTenantLineStatus();
           return;
         }
         STATE.tenantData = data;
+        if (data.tenant && data.tenant.TenantID) {
+          STATE.tenantId = String(data.tenant.TenantID);
+          localStorage.setItem('rr_tenant_id', STATE.tenantId);
+        }
         if (data.paymentQrDataUri && data.qrId) {
           STATE.assetCache.qrId = data.qrId;
           STATE.assetCache.qrUri = data.paymentQrDataUri;
@@ -1685,6 +2017,19 @@
         document.getElementById('tenantDashBox').classList.remove('hidden');
         document.getElementById('tnHeaderName').textContent = data.tenant.FullName;
         document.getElementById('tnHeaderRoom').textContent = 'ห้อง ' + data.tenant.RoomID;
+
+        const bannerEl = document.getElementById('tnDashLineBanner');
+        if (bannerEl) {
+          if (data.lineBound) {
+            bannerEl.innerHTML = '';
+          } else {
+            bannerEl.innerHTML = `
+              <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-sm sm:text-base">
+                <div class="text-amber-950"><b>ยังไม่ได้เชื่อมต่อ LINE:</b> เชื่อมต่อบัญชี LINE เพื่อรับการ์ดใบแจ้งหนี้ ใบเสร็จ และประกาศอัตโนมัติ</div>
+                <button type="button" onclick="loginWithLiff()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold whitespace-nowrap">เชื่อมต่อ LINE</button>
+              </div>`;
+          }
+        }
 
         document.getElementById('tnInvoiceList').innerHTML = data.invoices.length ? data.invoices.map(inv => {
           const isPaid = inv.Status === 'Paid';
@@ -1722,13 +2067,17 @@
       const roomId = document.getElementById('bindRoomId').value.trim();
       const phone = document.getElementById('bindPhone').value.trim();
       if (!roomId || !phone) return showToast('กรุณากรอกเลขห้องและเบอร์โทร', true);
-      if (!STATE.uid) {
-        STATE.uid = 'WEB-' + phone.replace(/\D/g, '');
-        localStorage.setItem('rr_uid', STATE.uid);
-      }
       showLoader('กำลังผูกบัญชีผู้เช่า...');
       try {
-        await callApi('bindTenant', { roomId, phone, lineUserId: STATE.uid });
+        const res = await callApi('bindTenant', {
+          roomId,
+          phone,
+          lineUserId: isValidLineUidClient(STATE.uid) ? STATE.uid : ''
+        });
+        if (res && res.tenantId) {
+          STATE.tenantId = String(res.tenantId);
+          localStorage.setItem('rr_tenant_id', STATE.tenantId);
+        }
         showToast('ยืนยันตัวตนสำเร็จ!');
         loadTenantDashboard();
       } catch (err) { showToast(err.message, true); }
@@ -1741,8 +2090,8 @@
       }
       showLoader('กำลังออกจากระบบ...');
       try {
-        const tenantId = STATE.tenantData && STATE.tenantData.tenant ? STATE.tenantData.tenant.TenantID : '';
-        if (STATE.uid) {
+        const tenantId = (STATE.tenantData && STATE.tenantData.tenant) ? STATE.tenantData.tenant.TenantID : (STATE.tenantId || '');
+        if (isValidLineUidClient(STATE.uid)) {
           await callApi('unbindTenant', { tenantId, lineUserId: STATE.uid });
         }
         const isInLineApp = Boolean(!isGasRuntime() && window.liff && typeof liff.isInClient === 'function' && liff.isInClient());
@@ -1754,7 +2103,9 @@
           } catch (_) {}
         }
         STATE.uid = '';
+        STATE.tenantId = '';
         localStorage.removeItem('rr_uid');
+        localStorage.removeItem('rr_tenant_id');
         STATE.tenant = null;
         STATE.tenantData = null;
         document.getElementById('bindRoomId').value = '';
@@ -1773,6 +2124,7 @@
     function openSlipModal(invoiceId, amount) {
       document.getElementById('slipInvId').value = invoiceId;
       document.getElementById('slipAmount').value = amount;
+      document.getElementById('slipFile').value = '';
       document.getElementById('slipInfo').innerHTML = `<div><b>เลขที่บิล:</b> ${escHtml(invoiceId)}</div><div><b>ยอดชำระ:</b> ${fmtNum(amount)} บาท</div><div class="text-sm text-slate-600">${escHtml(STATE.settings.BANK_INFO || '')}</div>`;
       const qr = STATE.settings.PAYMENT_QR_DATA_URI || STATE.assetCache.qrUri || STATE.settings.PAYMENT_QR_URL || '';
       document.getElementById('slipQrWrap').innerHTML = qr ? `<img src="${qr}" class="w-44 h-44 mx-auto object-contain border rounded-xl">` : '';
@@ -1792,6 +2144,7 @@
           amount: document.getElementById('slipAmount').value,
           slipBase64
         });
+        document.getElementById('slipFile').value = '';
         closeModal('modalSlip');
         showToast('ส่งสลิปเรียบร้อย รอแอดมินตรวจสอบ');
         loadTenantDashboard();
@@ -1878,12 +2231,10 @@
         STATE.meterData = null;
         STATE.adminData = null;
         STATE.meterMonthCache = {};
-
         sessionStorage.setItem('rr_admin_user', STATE.adminUser);
         sessionStorage.setItem('rr_admin_pass', STATE.adminPass);
         sessionStorage.setItem('rr_admin_name', STATE.adminName);
         sessionStorage.setItem('rr_admin_slot', String(STATE.adminSlot));
-
         document.getElementById('adminPassInput').value = '';
         showToast(`เข้าสู่ระบบสำเร็จ (${STATE.adminName})`);
         openAdminView();
@@ -1904,12 +2255,10 @@
       STATE.meterData = null;
       STATE.adminData = null;
       STATE.meterMonthCache = {};
-
       sessionStorage.removeItem('rr_admin_user');
       sessionStorage.removeItem('rr_admin_pass');
       sessionStorage.removeItem('rr_admin_name');
       sessionStorage.removeItem('rr_admin_slot');
-
       const userEl = document.getElementById('adminUserInput');
       const passEl = document.getElementById('adminPassInput');
       if (userEl) userEl.value = '';
@@ -1927,7 +2276,6 @@
       });
       const lbl = document.getElementById('activeAdminTabLabel');
       if (lbl) lbl.textContent = ADMIN_TAB_LABELS[tab] || tab;
-
       if (tab === 'meters') {
         if (!STATE.meterData) loadMeterGrid();
       } else {
@@ -2051,7 +2399,6 @@
 
     async function hydrateMeterGridPrevReadings(rows, billingMonth) {
       if (!Array.isArray(rows) || !rows.length) return;
-
       // 1. แปลงค่ามิเตอร์จากแถวข้อมูลปัจจุบัน (รองรับชื่อฟิลด์หลายรูปแบบจาก Google Sheet)
       rows.forEach(r => {
         if (r.roomId === undefined && r.RoomID !== undefined) r.roomId = r.RoomID;
@@ -2074,7 +2421,6 @@
         const key = String(rm.RoomID ?? rm.roomId ?? '').trim();
         if (key) roomMap[key] = Object.assign({}, roomMap[key] || {}, rm);
       });
-
       rows.forEach(r => {
         if (r.isLocked) return;
         const rm = roomMap[String(r.roomId ?? '').trim()];
@@ -2095,7 +2441,6 @@
 
       const prev1 = await fetchMeterMonthCached(getPrevBillingMonth(billingMonth, 1));
       applyPrevMonthRows(rows, prev1);
-
       if (needsPrevLookup()) {
         const [prev2, prev3] = await Promise.all([
           fetchMeterMonthCached(getPrevBillingMonth(billingMonth, 2)),
@@ -2110,9 +2455,7 @@
       showLoader('กำลังโหลดตารางมิเตอร์...');
       try {
         const billingMonth = document.getElementById('meterMonth').value;
-        const res = await callApi('getMeterGrid', {
-          billingMonth: billingMonth
-        });
+        const res = await callApi('getMeterGrid', { billingMonth });
         if (!res || !Array.isArray(res.rows)) {
           throw new Error('ไม่ได้รับข้อมูลตารางมิเตอร์จากเซิร์ฟเวอร์');
         }
@@ -2122,8 +2465,8 @@
         if (res.settings) {
           STATE.settings = syncAssetsFromSettings(Object.assign({}, STATE.settings, res.settings));
           STATE.meterData.settings = STATE.settings;
+          updateRatesBadge(STATE.settings);
         }
-        updateRatesBadge(STATE.settings);
         renderMeterGrid();
         prefetchAdminDashboardSilently();
       } catch (err) {
@@ -2193,6 +2536,7 @@
             </td>
           </tr>`;
       }).join('');
+
       const trs = tbody.children;
       for (let idx = 0; idx < md.rows.length; idx++) {
         recalcMeterRow(idx, trs[idx]);
@@ -2314,7 +2658,6 @@
       const wPrev = parseMeterNum(r.waterPrev) ?? 0;
       const ePrev = parseMeterNum(r.elecPrev) ?? 0;
       const baseRent = Number(r.baseRent || 0);
-
       const wUnits = Number(wVal) >= wPrev ? Number(wVal) - wPrev : (wRo ? (Math.pow(10, digits) - wPrev) + Number(wVal) : -1);
       const eUnits = Number(eVal) >= ePrev ? Number(eVal) - ePrev : (eRo ? (Math.pow(10, digits) - ePrev) + Number(eVal) : -1);
       if (wUnits < 0 || eUnits < 0) throw new Error(`ห้อง ${r.roomId} เลขมิเตอร์ติดลบ กรุณาตรวจสอบหรือติ๊ก RO`);
@@ -2324,7 +2667,6 @@
       const total = Math.max(0, baseRent + wCost + eCost + fee - disc);
       const ym = document.getElementById('meterMonth').value;
       const dueDate = document.getElementById('meterDueDate').value;
-
       const items = [
         { label: `ค่าไฟ (${ePrev} → ${eVal})`, qty: eUnits, unitPrice: eRate, amount: eCost },
         { label: `ค่าน้ำ (${wPrev} → ${wVal})`, qty: wUnits, unitPrice: wRate, amount: wCost },
@@ -2400,7 +2742,7 @@
       document.getElementById('pvSummaryText').textContent =
         `เลือกทั้งหมด ${PREVIEW_QUEUE.length} ห้อง | ยอดรวมทุกห้อง ${fmtNum(sumAll)} ฿ | ${sendLine ? 'จะส่ง LINE อัตโนมัติ' : 'สร้างเฉพาะ PDF'}`;
       document.getElementById('pvConfirmBtn').textContent =
-        `✅ ยืนยันออกบิล & สร้าง PDF (${PREVIEW_QUEUE.length} ห้อง)`;
+        `ยืนยันออกบิล & สร้าง PDF (${PREVIEW_QUEUE.length} ห้อง)`;
       document.getElementById('pvCanvas').innerHTML = buildDocumentCardHtml(item, s, false, 'invoice');
     }
 
@@ -2446,13 +2788,11 @@
             errors.push(`ห้อง ${item.roomId}: ${err.message}`);
             continue;
           }
-
           // รอการส่งของห้องก่อนหน้าให้เสร็จก่อนเริ่มส่งห้องนี้ (ทำควบคู่กับการสร้าง PDF ห้องถัดไป)
           if (pendingUpload) {
             await pendingUpload;
             pendingUpload = null;
           }
-
           pendingUpload = callApi('sendSingleInvoice', {
             invoiceId: item.invoiceId,
             sendLine: sendLine,
@@ -2462,7 +2802,6 @@
           }).catch(err => {
             errors.push(`ห้อง ${item.roomId}: ${err.message}`);
           });
-
           // คืนรอบให้เบราว์เซอร์มือถือเคลียร์หน่วยความจำก่อนเริ่มห้องถัดไป
           await new Promise(r => setTimeout(r, 30));
         }
@@ -2474,12 +2813,15 @@
         const box = document.getElementById('batchPdfSummary');
         let html = `<div class="font-bold text-emerald-900">ออกบิลและสร้าง PDF สำเร็จ ${results.length}/${queueCopy.length} ห้อง</div>`;
         if (results.length) {
-          html += '<div class="flex flex-wrap gap-2">' + results.map(r =>
-            `<a href="${r.viewUrl}" target="_blank" class="px-3 py-1.5 bg-white border border-emerald-300 rounded-xl text-emerald-800 font-semibold">ห้อง ${escHtml(r.roomId)}${r.lineSent ? ' (ส่ง LINE แล้ว)' : ''}</a>`
-          ).join('') + '</div>';
+          html += '<div class="flex flex-wrap gap-2">' + results.map(r => {
+            const note = sendLine
+              ? (r.lineSent ? ' (ส่ง LINE แล้ว)' : (r.lineError ? ` (${r.lineError})` : ' (ไม่ได้ส่ง LINE)'))
+              : '';
+            return `<a href="${r.viewUrl}" target="_blank" class="px-3 py-1.5 bg-white border border-emerald-300 rounded-xl text-emerald-800 font-semibold">ห้อง ${escHtml(r.roomId)}${escHtml(note)}</a>`;
+          }).join('') + '</div>';
         }
         if (errors.length) {
-          html += `<div class="mt-2 p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 font-semibold">⚠️ ห้องที่ผิดพลาด:<br>${errors.map(escHtml).join('<br>')}</div>`;
+          html += `<div class="mt-2 p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 font-semibold">ห้องที่ผิดพลาด:<br>${errors.map(escHtml).join('<br>')}</div>`;
         }
         box.innerHTML = html;
         box.classList.remove('hidden');
@@ -2491,22 +2833,27 @@
       finally { hideLoader(); }
     }
 
-    // ==================== ADMIN: SLIP APPROVAL + AUTO RECEIPT ====================
+    // ==================== ADMIN: SLIP APPROVAL, REJECT & AUTO RECEIPT ====================
     async function approvePayment(paymentId) {
       if (!confirm('ยืนยันอนุมัติสลิปนี้? ระบบจะสร้างใบเสร็จ PDF และแจ้งเตือนผู้เช่าทาง LINE อัตโนมัติ')) return;
-      showLoader('ขั้นตอนที่ 1/3: กำลังอนุมัติสลิปและอัปเดตสถานะบิล...');
+      showLoader('กำลังอนุมัติสลิป สร้างใบเสร็จ PDF และส่งแจ้งเตือน LINE...');
       try {
-        const res = await callApi('approvePayment', { paymentId });
-        let receiptSummary = { receiptNo: res.receiptNo, viewUrl: '', lineSent: false };
+        const res = await callApi('approvePayment', { paymentId, notifyTenant: true });
+        let receiptSummary = {
+          receiptNo: res.receiptNo,
+          viewUrl: res.viewUrl || '',
+          lineSent: Boolean(res.lineSent),
+          lineError: res.lineError || ''
+        };
 
-        if (res.invoice) {
+        // สำรองกรณีเซิร์ฟเวอร์ยังไม่สร้าง PDF ให้เอง
+        if (!receiptSummary.viewUrl && res.invoice) {
           const s = syncAssetsFromSettings(Object.assign({}, STATE.settings, res.settings || {}));
           STATE.settings = s;
-          showLoader(`ขั้นตอนที่ 2/3: กำลังสร้างใบเสร็จรับเงิน PDF ห้อง ${res.invoice.RoomID}...`);
+          showLoader(`กำลังสร้างใบเสร็จรับเงิน PDF ห้อง ${res.invoice.RoomID}...`);
           const docItem = buildDocItemFromServerInvoice(res.invoice, res.tenant, s, res.receiptNo, res.paidAt);
           const pdfBase64 = await renderDocumentToPdfBase64(docItem, s, 'receipt');
-
-          showLoader('ขั้นตอนที่ 3/3: กำลังบันทึกใบเสร็จลง Drive และแจ้งเตือน LINE...');
+          showLoader('กำลังบันทึกใบเสร็จลง Drive และแจ้งเตือน LINE...');
           receiptSummary = await callApi('saveReceiptAndNotify', {
             paymentId: paymentId,
             invoiceId: res.invoiceId,
@@ -2518,22 +2865,48 @@
 
         const banner = document.getElementById('lastReceiptBanner');
         if (banner) {
+          const lineDesc = receiptSummary.lineSent
+            ? 'ส่งการ์ดใบเสร็จแจ้งเตือนผู้เช่าทาง LINE แล้ว'
+            : (receiptSummary.lineError ? `${receiptSummary.lineError} (สามารถดาวน์โหลด PDF ส่งให้ได้)` : 'ผู้เช่ายังไม่ได้ผูก LINE (สามารถดาวน์โหลด PDF ส่งให้ได้)');
           banner.innerHTML = `
             <div class="font-bold text-emerald-900">อนุมัติสลิปและออกใบเสร็จ ${escHtml(receiptSummary.receiptNo)} เรียบร้อย!</div>
-            <div class="text-sm text-emerald-800">${receiptSummary.lineSent ? 'ส่งการ์ดใบเสร็จแจ้งเตือนผู้เช่าทาง LINE แล้ว' : '⚠️ ผู้เช่ายังไม่ได้ผูก LINE (สามารถดาวน์โหลด PDF ส่งให้ได้)'}</div>
+            <div class="text-sm text-emerald-800">${escHtml(lineDesc)}</div>
             <div class="flex flex-wrap gap-2 pt-1">
               <button type="button" onclick="downloadDocumentPdf('${escHtml(res.invoiceId)}', 'receipt')" class="px-3.5 py-2 bg-emerald-600 text-white rounded-xl font-semibold">ดาวน์โหลดใบเสร็จ PDF</button>
               ${receiptSummary.viewUrl ? `<a href="${receiptSummary.viewUrl}" target="_blank" class="px-3.5 py-2 bg-white border border-emerald-400 text-emerald-800 rounded-xl font-semibold">เปิดดูใน Drive</a>` : ''}
             </div>`;
           banner.classList.remove('hidden');
         }
-
         STATE.meterData = null;
         STATE.meterMonthCache = {};
         showToast(receiptSummary.lineSent ? 'อนุมัติสลิป ออกใบเสร็จ PDF และส่งแจ้งเตือน LINE สำเร็จ!' : 'อนุมัติสลิปและสร้างใบเสร็จ PDF สำเร็จ!');
         loadAdminDashboard();
       } catch (err) {
         showToast('เกิดข้อผิดพลาด: ' + err.message, true);
+      } finally {
+        hideLoader();
+      }
+    }
+
+    async function rejectPayment(paymentId, roomId) {
+      const reason = prompt(
+        `ระบุเหตุผลที่ตีกลับสลิปห้อง ${roomId || ''} (ผู้เช่าจะได้รับแจ้งและสามารถแนบสลิปใหม่ได้):`,
+        'ยอดเงินโอนไม่ตรงกับยอดในใบแจ้งหนี้'
+      );
+      if (reason === null) return;
+      const cleanReason = String(reason || '').trim();
+      if (!cleanReason) return showToast('กรุณาระบุเหตุผลในการตีกลับสลิป', true);
+      showLoader('กำลังตีกลับสลิปและแจ้งเตือนผู้เช่า...');
+      try {
+        const res = await callApi('rejectPayment', { paymentId, reason: cleanReason });
+        STATE.meterData = null;
+        STATE.meterMonthCache = {};
+        showToast(res.lineSent
+          ? `ตีกลับสลิปห้อง ${res.roomId} และแจ้งเตือนผู้เช่าทาง LINE แล้ว`
+          : `ตีกลับสลิปห้อง ${res.roomId} แล้ว (${res.lineError || 'ไม่ได้ส่ง LINE'})`);
+        loadAdminDashboard();
+      } catch (err) {
+        showToast('ตีกลับสลิปไม่สำเร็จ: ' + err.message, true);
       } finally {
         hideLoader();
       }
@@ -2643,11 +3016,13 @@
         STATE.news = d.news.filter(n => isNewsActiveClient(n.Active));
         renderPublicNews();
       }
+
       document.getElementById('kpiOcc').textContent = `${d.kpi.occupiedCount}/${d.kpi.totalRooms} (${d.kpi.occupancyRate}%)`;
       document.getElementById('kpiPaid').textContent = fmtInt(d.kpi.paidIncome) + ' ฿';
       document.getElementById('kpiUnpaid').textContent = fmtInt(d.kpi.unpaidTotal) + ' ฿';
       document.getElementById('kpiExp').textContent = fmtInt(d.kpi.totalExpense) + ' ฿';
       document.getElementById('kpiProfit').textContent = fmtInt(d.kpi.netProfit) + ' ฿';
+
       const boundBadge = document.getElementById('newsLineBoundBadge');
       if (boundBadge) boundBadge.textContent = `ลูกบ้านที่ผูก LINE: ${d.kpi.lineBoundCount || 0} คน`;
       renderAdminNewsList(d.news || []);
@@ -2656,31 +3031,41 @@
         ? STATE.settings.EXPENSE_CATEGORIES
         : ['ค่าน้ำประปารวม', 'ค่าไฟฟ้ารวม', 'ค่าซ่อมบำรุง', 'อื่นๆ'];
       document.getElementById('expCat').innerHTML = cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+
       document.getElementById('expList').innerHTML = d.expenses.length ? d.expenses.map(e => `
         <div class="py-2.5 flex justify-between items-center gap-2">
           <div><b>${escHtml(e.Category)}</b> — ${escHtml(e.Description || '-')}</div>
           <div class="flex items-center gap-3"><span class="font-bold text-rose-600">${fmtInt(e.Amount)} ฿</span>
-            <button onclick="deleteExpense('${escHtml(e.ExpenseID)}')" class="text-rose-600 font-semibold">ลบ</button></div>
+          <button onclick="deleteExpense('${escHtml(e.ExpenseID)}')" class="text-rose-600 font-semibold">ลบ</button></div>
         </div>`).join('') : '<div class="text-slate-400 py-2">ยังไม่มีรายจ่ายเดือนนี้</div>';
 
       document.getElementById('adminPayList').innerHTML = d.payments.slice(0, 30).map(p => {
         const isApproved = p.Status === 'อนุมัติแล้ว';
+        const isRejected = p.Status === 'ตีกลับแก้ไข';
+        const isPending = p.Status === 'รอตรวจสอบ';
+        const cardBg = isApproved ? 'bg-emerald-50/40' : (isRejected ? 'bg-rose-50/40 border-rose-200' : '');
+        const statusCls = isApproved ? 'text-emerald-700' : (isRejected ? 'text-rose-700' : 'text-amber-700');
+        let actionBtns = '';
+        if (isPending) {
+          actionBtns = `
+            <button onclick="approvePayment('${escHtml(p.PaymentID)}')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold shadow-sm text-sm">อนุมัติ & ออกใบเสร็จ</button>
+            <button onclick="rejectPayment('${escHtml(p.PaymentID)}', '${escHtml(p.RoomID)}')" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-semibold text-sm">ตีกลับแก้ไข</button>`;
+        } else if (isApproved) {
+          actionBtns = `<button onclick="downloadDocumentPdf('${escHtml(p.InvoiceID)}', 'receipt')" class="px-3.5 py-2 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl font-semibold text-sm">โหลดใบเสร็จ PDF</button>`;
+        }
         return `
-          <div class="border rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-2.5 ${isApproved ? 'bg-emerald-50/40' : ''}">
+          <div class="border rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-2.5 ${cardBg}">
             <div>
               <div class="font-bold text-blue-900 text-base">ห้อง ${escHtml(p.RoomID)} — ${fmtInt(p.Amount)} ฿</div>
               <div class="text-slate-600 text-sm">บิล ${escHtml(p.InvoiceID)}${p.ReceiptNo ? ' | ใบเสร็จ ' + escHtml(p.ReceiptNo) : ''}</div>
+              ${isRejected && p.RejectReason ? `<div class="text-rose-700 text-xs sm:text-sm mt-1">เหตุผลที่ตีกลับ: ${escHtml(p.RejectReason)}</div>` : ''}
               <div class="flex flex-wrap gap-2.5 mt-1.5 text-sm">
-                <span class="font-semibold ${isApproved ? 'text-emerald-700' : 'text-amber-700'}">${escHtml(p.Status)}</span>
+                <span class="font-semibold ${statusCls}">${escHtml(p.Status)}</span>
                 ${p.SlipURL ? `<a href="${p.SlipURL}" target="_blank" class="text-indigo-600 underline">ดูรูปสลิป</a>` : ''}
                 ${p.ReceiptPdfURL ? `<a href="${p.ReceiptPdfURL}" target="_blank" class="text-emerald-700 underline">เปิดใบเสร็จ Drive</a>` : ''}
               </div>
             </div>
-            <div class="flex gap-2">
-              ${p.Status === 'รอตรวจสอบ'
-                ? `<button onclick="approvePayment('${escHtml(p.PaymentID)}')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold shadow-sm text-sm">อนุมัติ & ออกใบเสร็จ</button>`
-                : `<button onclick="downloadDocumentPdf('${escHtml(p.InvoiceID)}', 'receipt')" class="px-3.5 py-2 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl font-semibold text-sm">โหลดใบเสร็จ PDF</button>`}
-            </div>
+            <div class="flex flex-wrap gap-2">${actionBtns}</div>
           </div>`;
       }).join('') || '<div class="text-slate-400">ยังไม่มีรายการ</div>';
 
@@ -2742,10 +3127,12 @@
       document.getElementById('sigPreviewWrap').innerHTML = sigSrc
         ? `<img src="${sigSrc}" class="max-h-16 object-contain">`
         : '<span class="text-slate-400 text-sm">ยังไม่ได้อัปโหลดลายเซ็น</span>';
+
       const qrSrc = STATE.pendingQrBase64 || s.PAYMENT_QR_DATA_URI || STATE.assetCache.qrUri || '';
       document.getElementById('qrPreviewWrap').innerHTML = qrSrc
         ? `<img src="${qrSrc}" class="max-h-24 object-contain">`
         : '<span class="text-slate-400 text-sm">ยังไม่ได้อัปโหลดรูป QR Code</span>';
+
       renderAdminDormPhotos();
     }
 
@@ -2821,10 +3208,10 @@
     async function approveBooking(bookingId) {
       showLoader('กำลังยืนยันการจอง...');
       try {
-        await callApi('approveBooking', { bookingId });
+        const res = await callApi('approveBooking', { bookingId });
         STATE.meterData = null;
         STATE.meterMonthCache = {};
-        showToast('ยืนยันจองเรียบร้อย');
+        showToast(res && res.lineSent ? 'ยืนยันจองและแจ้งผู้จองทาง LINE เรียบร้อย' : 'ยืนยันจองเรียบร้อย');
         loadAdminDashboard();
       } catch (err) { showToast(err.message, true); }
       finally { hideLoader(); }
@@ -2879,11 +3266,11 @@
     async function updateMaintStatus(ticketId) {
       showLoader('กำลังอัปเดต...');
       try {
-        await callApi('updateMaintenance', {
+        const res = await callApi('updateMaintenance', {
           ticketId,
           status: document.getElementById('mtst_' + ticketId).value
         });
-        showToast('อัปเดตสถานะงานซ่อมแล้ว');
+        showToast(res && res.lineSent ? 'อัปเดตสถานะงานซ่อมและแจ้งผู้เช่าทาง LINE แล้ว' : 'อัปเดตสถานะงานซ่อมแล้ว');
       } catch (err) { showToast(err.message, true); }
       finally { hideLoader(); }
     }
@@ -2900,25 +3287,20 @@
         const el = document.getElementById('set_' + k);
         if (el) payload[k] = el.value.trim();
       });
-
       if (!payload.ADMIN_1_USER || !payload.ADMIN_2_USER) {
         return showToast('กรุณากรอก Username ของแอดมินทั้ง 2 คนให้ครบ', true);
       }
       if (payload.ADMIN_1_USER.toLowerCase() === payload.ADMIN_2_USER.toLowerCase()) {
         return showToast('Username ของแอดมินคนที่ 1 และคนที่ 2 ห้ามซ้ำกัน', true);
       }
-
       showLoader('กำลังบันทึกการตั้งค่าและอัปโหลดรูป...');
       try {
         const newToken = document.getElementById('set_LINE_CHANNEL_ACCESS_TOKEN').value.trim();
         if (newToken) payload.LINE_CHANNEL_ACCESS_TOKEN = newToken;
-
         const pass1 = document.getElementById('set_ADMIN_1_PASS').value.trim();
         if (pass1) payload.ADMIN_1_PASS = pass1;
-
         const pass2 = document.getElementById('set_ADMIN_2_PASS').value.trim();
         if (pass2) payload.ADMIN_2_PASS = pass2;
-
         if (STATE.pendingSigBase64) payload.signatureBase64 = STATE.pendingSigBase64;
         if (STATE.pendingQrBase64) payload.qrBase64 = STATE.pendingQrBase64;
 
@@ -2945,7 +3327,6 @@
         saveAssetCache({});
         STATE.meterData = null;
         STATE.meterMonthCache = {};
-
         Object.assign(STATE.settings, {
           ...payload,
           ELEC_RATE: Number(payload.ELEC_RATE || 0),
