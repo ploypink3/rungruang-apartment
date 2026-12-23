@@ -2501,9 +2501,12 @@ function buildReceiptCardHtml(item, settings, forPdf) {
       'newElec', 'NewElec', 'elec_curr', 'curr_elec'
     ];
 
-    function parseMeterNum(val) {
+  function parseMeterNum(val) {
       if (val === undefined || val === null || val === '') return null;
-      const cleaned = typeof val === 'string' ? val.replace(/,/g, '').trim() : val;
+      const cleaned = String(val)
+        .replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d))
+        .replace(/,/g, '')
+        .trim();
       if (cleaned === '') return null;
       const num = Number(cleaned);
       return Number.isFinite(num) ? num : null;
@@ -2663,11 +2666,12 @@ function buildReceiptCardHtml(item, settings, forPdf) {
       document.querySelectorAll('#meterGridBody .mt-chk:not(:disabled)').forEach(c => c.checked = checked);
     }
 
-    function renderMeterGrid() {
+   function renderMeterGrid() {
       const md = STATE.meterData;
       if (!md) return;
       const tbody = document.getElementById('meterGridBody');
       tbody.innerHTML = md.rows.map((r, idx) => {
+        r._baseStatus = r.status;
         const disabled = r.isLocked || r.roomStatus !== 'มีผู้เช่า';
         const rowBg = r.isLocked ? 'bg-emerald-50/40' : (r.roomStatus !== 'มีผู้เช่า' ? 'bg-slate-50 text-slate-400' : '');
         const wPrevDisp = (r.waterPrev !== undefined && r.waterPrev !== null && r.waterPrev !== '') ? r.waterPrev : 0;
@@ -2684,7 +2688,7 @@ function buildReceiptCardHtml(item, settings, forPdf) {
             <td class="p-2.5 text-center">
               <div class="flex items-center justify-center gap-1.5">
                 <span class="text-slate-500 text-sm">${wPrevDisp}→</span>
-                <input type="number" step="any" class="mt-wcurr w-24 border rounded-lg px-2 py-1.5 text-right bg-white text-base" value="${wCurrVal}" ${disabled ? 'disabled' : ''} oninput="recalcMeterRow(${idx})">
+                <input type="text" inputmode="decimal" class="mt-wcurr w-24 border rounded-lg px-2 py-1.5 text-right bg-white text-base" value="${escHtml(wCurrVal)}" ${disabled ? 'disabled' : ''} oninput="recalcMeterRow(${idx})">
                 <label class="text-xs flex items-center gap-0.5" title="มิเตอร์วนรอบ"><input type="checkbox" class="mt-wro" ${r.waterRollover ? 'checked' : ''} ${disabled ? 'disabled' : ''} onchange="recalcMeterRow(${idx})">RO</label>
               </div>
               <div class="mt-wres text-xs sm:text-sm text-blue-700 mt-1">-</div>
@@ -2692,7 +2696,7 @@ function buildReceiptCardHtml(item, settings, forPdf) {
             <td class="p-2.5 text-center">
               <div class="flex items-center justify-center gap-1.5">
                 <span class="text-slate-500 text-sm">${ePrevDisp}→</span>
-                <input type="number" step="any" class="mt-ecurr w-24 border rounded-lg px-2 py-1.5 text-right bg-white text-base" value="${eCurrVal}" ${disabled ? 'disabled' : ''} oninput="recalcMeterRow(${idx})">
+                <input type="text" inputmode="decimal" class="mt-ecurr w-24 border rounded-lg px-2 py-1.5 text-right bg-white text-base" value="${escHtml(eCurrVal)}" ${disabled ? 'disabled' : ''} oninput="recalcMeterRow(${idx})">
                 <label class="text-xs flex items-center gap-0.5" title="มิเตอร์วนรอบ"><input type="checkbox" class="mt-ero" ${r.elecRollover ? 'checked' : ''} ${disabled ? 'disabled' : ''} onchange="recalcMeterRow(${idx})">RO</label>
               </div>
               <div class="mt-eres text-xs sm:text-sm text-amber-700 mt-1">-</div>
@@ -2706,20 +2710,19 @@ function buildReceiptCardHtml(item, settings, forPdf) {
             </td>
             <td class="p-2.5 text-right font-bold text-blue-900 text-base mt-total">-</td>
             <td class="p-2.5 text-center space-y-1.5">
-              <div class="font-semibold text-sm">${escHtml(r.status)}</div>
+              <div class="mt-status font-semibold text-sm">${escHtml(r.status)}</div>
               ${!r.isLocked && r.roomStatus === 'มีผู้เช่า'
-                ? `<button type="button" onclick="openSingleRoomPreview(${idx})" class="px-3 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg text-xs sm:text-sm font-semibold">👁️ พรีวิว</button>`
+                ? `<button type="button" onclick="openSingleRoomPreview(${idx})" class="px-3 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg text-xs sm:text-sm font-semibold">พรีวิว</button>`
                 : (r.invoiceId ? `
                   <div class="flex flex-wrap justify-center gap-1.5">
-                    <button type="button" onclick="downloadDocumentPdf('${escHtml(r.invoiceId)}', 'invoice')" class="px-2.5 py-1 bg-indigo-600 text-white rounded-lg text-xs sm:text-sm font-semibold">📄 บิล</button>
+                    <button type="button" onclick="downloadDocumentPdf('${escHtml(r.invoiceId)}', 'invoice')" class="px-2.5 py-1 bg-indigo-600 text-white rounded-lg text-xs sm:text-sm font-semibold">บิล</button>
                     ${r.status === 'ชำระแล้ว'
-                      ? `<button type="button" onclick="downloadDocumentPdf('${escHtml(r.invoiceId)}', 'receipt')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-xs sm:text-sm font-semibold">🧾 ใบเสร็จ</button>`
+                      ? `<button type="button" onclick="downloadDocumentPdf('${escHtml(r.invoiceId)}', 'receipt')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-xs sm:text-sm font-semibold">ใบเสร็จ</button>`
                       : `<button type="button" onclick="cancelInvoice('${escHtml(r.invoiceId)}')" class="px-2.5 py-1 bg-rose-100 text-rose-700 rounded-lg text-xs sm:text-sm font-semibold">ยกเลิก</button>`}
                   </div>` : '')}
             </td>
           </tr>`;
       }).join('');
-
       const trs = tbody.children;
       for (let idx = 0; idx < md.rows.length; idx++) {
         recalcMeterRow(idx, trs[idx]);
@@ -2727,47 +2730,99 @@ function buildReceiptCardHtml(item, settings, forPdf) {
     }
 
     function recalcMeterRow(idx, trEl) {
-      const md = STATE.meterData, r = md.rows[idx];
+      const md = STATE.meterData;
+      if (!md || !md.rows || !md.rows[idx]) return;
+      const r = md.rows[idx];
       const tr = trEl || document.querySelector(`#meterGridBody tr[data-idx="${idx}"]`);
       if (!tr) return;
-      const wVal = tr.querySelector('.mt-wcurr').value;
-      const eVal = tr.querySelector('.mt-ecurr').value;
+
+      const wNum = parseMeterNum(tr.querySelector('.mt-wcurr').value);
+      const eNum = parseMeterNum(tr.querySelector('.mt-ecurr').value);
       const wRo = tr.querySelector('.mt-wro').checked;
       const eRo = tr.querySelector('.mt-ero').checked;
-      const fee = Number(tr.querySelector('.mt-fee').value || 0);
-      const disc = Number(tr.querySelector('.mt-disc').value || 0);
+      const fee = parseMeterNum(tr.querySelector('.mt-fee').value) ?? 0;
+      const disc = parseMeterNum(tr.querySelector('.mt-disc').value) ?? 0;
+
+      // ซิงก์ค่าล่าสุดกลับเข้า STATE
+      r.waterCurr = wNum !== null ? wNum : '';
+      r.elecCurr = eNum !== null ? eNum : '';
+      r.waterRollover = wRo;
+      r.elecRollover = eRo;
+      r.oneTimeFee = fee;
+      r.discount = disc;
+
       const rawS = md.rawSettings || {};
       const digits = Number(rawS.METER_DIGITS) || 4;
-      const wRate = (md.settings && md.settings.WATER_RATE !== undefined && md.settings.WATER_RATE !== '') ? Number(md.settings.WATER_RATE) : 0;
-      const eRate = (md.settings && md.settings.ELEC_RATE !== undefined && md.settings.ELEC_RATE !== '') ? Number(md.settings.ELEC_RATE) : 0;
+      const wRate = (md.settings && md.settings.WATER_RATE !== undefined && md.settings.WATER_RATE !== '')
+        ? Number(md.settings.WATER_RATE)
+        : Number(rawS.WATER_RATE || 0);
+      const eRate = (md.settings && md.settings.ELEC_RATE !== undefined && md.settings.ELEC_RATE !== '')
+        ? Number(md.settings.ELEC_RATE)
+        : Number(rawS.ELEC_RATE || 0);
       const wPrev = parseMeterNum(r.waterPrev) ?? 0;
       const ePrev = parseMeterNum(r.elecPrev) ?? 0;
       const baseRent = Number(r.baseRent || 0);
       let wCost = 0, eCost = 0;
+      let wU = null, eU = null;
 
-      if (wVal !== '') {
-        const wU = Number(wVal) >= wPrev ? Number(wVal) - wPrev : (wRo ? (Math.pow(10, digits) - wPrev) + Number(wVal) : -1);
+      if (wNum !== null) {
+        wU = wNum >= wPrev ? wNum - wPrev : (wRo ? (Math.pow(10, digits) - wPrev) + wNum : -1);
         if (wU < 0) tr.querySelector('.mt-wres').innerHTML = '<span class="text-rose-600 font-bold">ติดลบ!</span>';
         else {
           wCost = calcUtilityClient(wU, wRate, rawS.WATER_MODEL, rawS.WATER_MIN_CHARGE, rawS.WATER_MIN_UNITS);
           tr.querySelector('.mt-wres').textContent = `${wU} หน่วย = ${fmtInt(wCost)} ฿`;
         }
-      } else tr.querySelector('.mt-wres').textContent = '-';
+      } else {
+        tr.querySelector('.mt-wres').textContent = '-';
+      }
 
-      if (eVal !== '') {
-        const eU = Number(eVal) >= ePrev ? Number(eVal) - ePrev : (eRo ? (Math.pow(10, digits) - ePrev) + Number(eVal) : -1);
+      if (eNum !== null) {
+        eU = eNum >= ePrev ? eNum - ePrev : (eRo ? (Math.pow(10, digits) - ePrev) + eNum : -1);
         if (eU < 0) tr.querySelector('.mt-eres').innerHTML = '<span class="text-rose-600 font-bold">ติดลบ!</span>';
         else {
           eCost = calcUtilityClient(eU, eRate, rawS.ELEC_MODEL, rawS.ELEC_MIN_CHARGE, rawS.ELEC_MIN_UNITS);
           tr.querySelector('.mt-eres').textContent = `${eU} หน่วย = ${fmtInt(eCost)} ฿`;
         }
-      } else tr.querySelector('.mt-eres').textContent = '-';
+      } else {
+        tr.querySelector('.mt-eres').textContent = '-';
+      }
 
-      tr.querySelector('.mt-total').textContent = (wVal !== '' && eVal !== '') ? fmtInt(Math.max(0, baseRent + wCost + eCost + fee - disc)) + ' ฿' : '-';
+      const bothFilled = (wNum !== null && eNum !== null);
+      const hasNeg = (wU !== null && wU < 0) || (eU !== null && eU < 0);
+
+      tr.querySelector('.mt-total').textContent = (bothFilled && !hasNeg)
+        ? fmtInt(Math.max(0, baseRent + wCost + eCost + fee - disc)) + ' ฿'
+        : '-';
+
+      // อัปเดตสถานะในแถวทันทีเมื่อมีการกรอกเลขน้ำ-ไฟ (เฉพาะห้องที่ยังไม่ล็อก)
+      const statusEl = tr.querySelector('.mt-status');
+      if (statusEl && !r.isLocked && r.roomStatus === 'มีผู้เช่า') {
+        const baseStatus = r._baseStatus || r.status || 'ยังไม่จดมิเตอร์';
+        if (hasNeg) {
+          statusEl.textContent = 'เลขมิเตอร์ติดลบ';
+          statusEl.className = 'mt-status font-semibold text-sm text-rose-600';
+        } else if (bothFilled) {
+          statusEl.textContent = (baseStatus === 'แบบร่าง') ? 'แบบร่าง (พร้อมพรีวิว)' : 'จดมิเตอร์แล้ว (รอส่งบิล)';
+          statusEl.className = 'mt-status font-semibold text-sm text-emerald-700';
+          if (!trEl) {
+            const chk = tr.querySelector('.mt-chk');
+            if (chk && !chk.disabled) chk.checked = true;
+          }
+        } else if (wNum !== null || eNum !== null) {
+          statusEl.textContent = wNum === null ? 'ยังไม่ได้กรอกค่าน้ำ' : 'ยังไม่ได้กรอกค่าไฟ';
+          statusEl.className = 'mt-status font-semibold text-sm text-amber-600';
+        } else {
+          statusEl.textContent = baseStatus;
+          statusEl.className = 'mt-status font-semibold text-sm text-slate-700';
+        }
+      }
     }
 
     async function submitMetersBatch(mode) {
       try {
+        if (!STATE.meterData || !Array.isArray(STATE.meterData.rows)) {
+          return showToast('กรุณารอโหลดตารางมิเตอร์ให้เสร็จก่อน', true);
+        }
         const list = [];
         STATE.meterData.rows.forEach((r, idx) => {
           const tr = document.querySelector(`#meterGridBody tr[data-idx="${idx}"]`);
@@ -2775,10 +2830,15 @@ function buildReceiptCardHtml(item, settings, forPdf) {
           const obj = buildMeterRowPreviewObj(idx);
           if (obj) list.push(obj);
         });
-        if (!list.length) return showToast('กรุณากรอกเลขมิเตอร์อย่างน้อย 1 ห้อง', true);
+        if (!list.length) return showToast('กรุณาติ๊กเลือกและกรอกเลขมิเตอร์น้ำ-ไฟให้ครบอย่างน้อย 1 ห้อง', true);
+
+        const now = new Date();
+        const fallbackYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const ym = document.getElementById('meterMonth').value || fallbackYm;
+
         showLoader('กำลังบันทึกแบบร่าง...');
         await callApi('saveMetersBatch', {
-          billingMonth: document.getElementById('meterMonth').value,
+          billingMonth: ym,
           dueDate: document.getElementById('meterDueDate').value,
           mode: mode || 'draft',
           items: list
@@ -2789,7 +2849,6 @@ function buildReceiptCardHtml(item, settings, forPdf) {
       } catch (err) { showToast(err.message, true); }
       finally { hideLoader(); }
     }
-
     async function cancelInvoice(invoiceId) {
       if (!confirm('ต้องการยกเลิกใบแจ้งหนี้ ' + invoiceId + ' ใช่หรือไม่?')) return;
       showLoader('กำลังยกเลิกบิล...');
@@ -2892,16 +2951,121 @@ function buildReceiptCardHtml(item, settings, forPdf) {
       } catch (err) { showToast('ไม่สามารถโหลด PDF ได้: ' + err.message, true); }
       finally { hideLoader(); }
     }
+    // ==================== PREVIEW & PROGRESSIVE PDF ISSUE ====================
+    function buildMeterRowPreviewObj(idx) {
+      const md = STATE.meterData;
+      if (!md || !md.rows || !md.rows[idx]) return null;
+      const r = md.rows[idx];
+      const tr = document.querySelector(`#meterGridBody tr[data-idx="${idx}"]`);
+      if (!tr) return null;
+
+      const wNum = parseMeterNum(tr.querySelector('.mt-wcurr').value);
+      const eNum = parseMeterNum(tr.querySelector('.mt-ecurr').value);
+      if (wNum === null || eNum === null) return null;
+
+      const wRo = tr.querySelector('.mt-wro').checked;
+      const eRo = tr.querySelector('.mt-ero').checked;
+      const fee = parseMeterNum(tr.querySelector('.mt-fee').value) ?? 0;
+      const disc = parseMeterNum(tr.querySelector('.mt-disc').value) ?? 0;
+      const rawS = md.rawSettings || {};
+      const digits = Number(rawS.METER_DIGITS) || 4;
+      const wRate = (md.settings && md.settings.WATER_RATE !== undefined && md.settings.WATER_RATE !== '')
+        ? Number(md.settings.WATER_RATE)
+        : Number(rawS.WATER_RATE || 0);
+      const eRate = (md.settings && md.settings.ELEC_RATE !== undefined && md.settings.ELEC_RATE !== '')
+        ? Number(md.settings.ELEC_RATE)
+        : Number(rawS.ELEC_RATE || 0);
+      const wPrev = parseMeterNum(r.waterPrev) ?? 0;
+      const ePrev = parseMeterNum(r.elecPrev) ?? 0;
+      const baseRent = Number(r.baseRent || 0);
+
+      const wUnits = wNum >= wPrev ? wNum - wPrev : (wRo ? (Math.pow(10, digits) - wPrev) + wNum : -1);
+      const eUnits = eNum >= ePrev ? eNum - ePrev : (eRo ? (Math.pow(10, digits) - ePrev) + eNum : -1);
+      if (wUnits < 0 || eUnits < 0) throw new Error(`ห้อง ${r.roomId} เลขมิเตอร์ติดลบ กรุณาตรวจสอบหรือติ๊ก RO`);
+
+      const wCost = calcUtilityClient(wUnits, wRate, rawS.WATER_MODEL, rawS.WATER_MIN_CHARGE, rawS.WATER_MIN_UNITS);
+      const eCost = calcUtilityClient(eUnits, eRate, rawS.ELEC_MODEL, rawS.ELEC_MIN_CHARGE, rawS.ELEC_MIN_UNITS);
+      const total = Math.max(0, baseRent + wCost + eCost + fee - disc);
+
+      const now = new Date();
+      const fallbackYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const ym = document.getElementById('meterMonth').value || fallbackYm;
+      const dueDate = document.getElementById('meterDueDate').value;
+
+      const items = [
+        { label: `ค่าไฟ (${ePrev} → ${eNum})`, qty: eUnits, unitPrice: eRate, amount: eCost },
+        { label: `ค่าน้ำ (${wPrev} → ${wNum})`, qty: wUnits, unitPrice: wRate, amount: wCost },
+        { label: `ค่าเช่ารายเดือน (ห้อง ${r.roomId})`, qty: 1, unitPrice: baseRent, amount: baseRent }
+      ];
+      if (fee > 0) items.push({ label: 'ค่าปรับ / ค่าบริการเพิ่มเติม', qty: 1, unitPrice: fee, amount: fee });
+
+      return {
+        idx,
+        invoiceId: r.invoiceId || `INV-${ym.replace('-', '')}-${r.roomId}`,
+        billingMonth: ym,
+        dueDate,
+        roomId: r.roomId,
+        tenantId: r.tenantId,
+        tenantName: r.tenantName,
+        tenantAddress: r.tenantAddress || '',
+        tenantPhone: r.tenantPhone || '',
+        lineUserId: r.lineUserId || '',
+        baseRent: baseRent,
+        waterPrev: wPrev,
+        waterCurr: wNum,
+        waterRollover: wRo,
+        elecPrev: ePrev,
+        elecCurr: eNum,
+        elecRollover: eRo,
+        oneTimeFee: fee,
+        discount: disc,
+        items,
+        total
+      };
+    }
+
+    function openSingleRoomPreview(idx) {
+      try {
+        if (!STATE.meterData || !Array.isArray(STATE.meterData.rows)) {
+          return showToast('กรุณารอโหลดตารางมิเตอร์ให้เสร็จก่อน', true);
+        }
+        const obj = buildMeterRowPreviewObj(idx);
+        if (!obj) return showToast('กรุณากรอกเลขมิเตอร์น้ำและไฟของห้องนี้ให้ครบก่อนพรีวิว', true);
+        PREVIEW_QUEUE = [obj];
+        PREVIEW_IDX = 0;
+        renderInvoicePreviewModal();
+        openModal('modalInvoicePreview');
+      } catch (err) { showToast(err.message, true); }
+    }
+
     function openBatchInvoicePreview() {
       try {
+        if (!STATE.meterData || !Array.isArray(STATE.meterData.rows)) {
+          return showToast('กรุณารอโหลดตารางมิเตอร์ให้เสร็จก่อน', true);
+        }
         const list = [];
+        let hasUncheckedFilled = false;
         STATE.meterData.rows.forEach((r, idx) => {
           const tr = document.querySelector(`#meterGridBody tr[data-idx="${idx}"]`);
-          if (!tr || r.isLocked || !tr.querySelector('.mt-chk').checked) return;
+          if (!tr || r.isLocked) return;
+          const isChecked = tr.querySelector('.mt-chk').checked;
+          if (!isChecked) {
+            const wNum = parseMeterNum(tr.querySelector('.mt-wcurr').value);
+            const eNum = parseMeterNum(tr.querySelector('.mt-ecurr').value);
+            if (wNum !== null && eNum !== null) hasUncheckedFilled = true;
+            return;
+          }
           const obj = buildMeterRowPreviewObj(idx);
           if (obj) list.push(obj);
         });
-        if (!list.length) return showToast('กรุณาติ๊กเลือกและกรอกเลขมิเตอร์ให้ครบอย่างน้อย 1 ห้องก่อนพรีวิว', true);
+        if (!list.length) {
+          return showToast(
+            hasUncheckedFilled
+              ? 'กรุณาติ๊กถูกหน้าห้องที่กรอกเลขมิเตอร์แล้วก่อนกดพรีวิว'
+              : 'กรุณาติ๊กเลือกและกรอกเลขมิเตอร์น้ำ-ไฟให้ครบอย่างน้อย 1 ห้องก่อนพรีวิว',
+            true
+          );
+        }
         PREVIEW_QUEUE = list;
         PREVIEW_IDX = 0;
         renderInvoicePreviewModal();
