@@ -2803,11 +2803,71 @@ function buildReceiptCardHtml(item, settings, forPdf) {
       finally { hideLoader(); }
     }
 
+    function isLineAppBrowser() {
+      const ua = navigator.userAgent || '';
+      const inLiff = Boolean(!isGasRuntime() && window.liff && typeof liff.isInClient === 'function' && liff.isInClient());
+      return inLiff || /Line\//i.test(ua);
+    }
+
+    function getCachedDocumentPdfUrl(invoiceId, isReceipt) {
+      const invs = (STATE.tenantData && Array.isArray(STATE.tenantData.invoices)) ? STATE.tenantData.invoices : [];
+      const inv = invs.find(x => String(x.InvoiceID || '').trim() === String(invoiceId || '').trim());
+      if (!inv) return '';
+      const directUrl = String(isReceipt ? (inv.ReceiptPdfURL || '') : (inv.InvoicePdfURL || '')).trim();
+      if (/^https?:\/\//i.test(directUrl)) return directUrl;
+      const fileId = String(isReceipt ? (inv.ReceiptPdfID || '') : (inv.InvoicePdfID || '')).trim();
+      return fileId ? ('https://drive.google.com/file/d/' + fileId + '/view') : '';
+    }
+
+    function openPdfUrlInLine(url) {
+      if (!url) return false;
+      // 1) กรณีเปิดผ่าน LINE LIFF ให้เปิดด้วยเบราว์เซอร์ภายนอก/แอป Drive เพื่อดูและบันทึกไฟล์ได้ทันที
+      try {
+        if (!isGasRuntime() && window.liff && typeof liff.isInClient === 'function' && liff.isInClient() && typeof liff.openWindow === 'function') {
+          liff.openWindow({ url: url, external: true });
+          return true;
+        }
+      } catch (_) {}
+      // 2) กรณีเปิดผ่านเบราว์เซอร์ในแอป LINE (โฮสต์เว็บภายนอก) เปิดลิงก์ Drive โดยตรงเหมือนกดจากแจ้งเตือน
+      if (!isGasRuntime()) {
+        window.location.href = url;
+        return true;
+      }
+      // 3) กรณีเปิดผ่านลิงก์ GAS Web App ใน LINE เปิดหน้าต่างใหม่เพื่อไม่ให้ติดข้อจำกัด iframe
+      const win = window.open(url, '_blank', 'noopener');
+      if (!win) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.target = '_top';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      return true;
+    }
+
     async function downloadDocumentPdf(invoiceId, docType) {
       const isReceipt = (docType === 'receipt');
+      const inLine = isLineAppBrowser();
+
+      // หากเปิดใน LINE และมีลิงก์ไฟล์ PDF บน Drive อยู่แล้ว ให้เปิดทันทีโดยไม่ต้องรอแปลง Base64
+      if (inLine) {
+        const cachedUrl = getCachedDocumentPdfUrl(invoiceId, isReceipt);
+        if (cachedUrl) {
+          openPdfUrlInLine(cachedUrl);
+          return;
+        }
+      }
+
       showLoader(isReceipt ? 'กำลังเตรียมไฟล์ใบเสร็จรับเงิน PDF...' : 'กำลังเตรียมไฟล์ใบแจ้งหนี้ PDF...');
       try {
         const res = await callApi('exportDocumentPdf', { invoiceId, docType: docType || 'invoice' });
+        if (inLine && res.viewUrl) {
+          openPdfUrlInLine(res.viewUrl);
+          showToast(isReceipt ? 'กำลังเปิดไฟล์ใบเสร็จรับเงิน PDF...' : 'กำลังเปิดไฟล์ใบแจ้งหนี้ PDF...');
+          return;
+        }
         if (res.pdfBase64) {
           downloadBase64Pdf(res.pdfBase64, res.fileName);
         } else if (res.needsClientRender && res.invoice) {
@@ -2821,67 +2881,6 @@ function buildReceiptCardHtml(item, settings, forPdf) {
       } catch (err) { showToast('ไม่สามารถโหลด PDF ได้: ' + err.message, true); }
       finally { hideLoader(); }
     }
-
-    // ==================== PREVIEW & PROGRESSIVE PDF ISSUE ====================
-    function buildMeterRowPreviewObj(idx) {
-      const md = STATE.meterData, r = md.rows[idx];
-      const tr = document.querySelector(`#meterGridBody tr[data-idx="${idx}"]`);
-      if (!tr) return null;
-      const wVal = tr.querySelector('.mt-wcurr').value;
-      const eVal = tr.querySelector('.mt-ecurr').value;
-      if (wVal === '' || eVal === '') return null;
-      const wRo = tr.querySelector('.mt-wro').checked;
-      const eRo = tr.querySelector('.mt-ero').checked;
-      const fee = Number(tr.querySelector('.mt-fee').value || 0);
-      const disc = Number(tr.querySelector('.mt-disc').value || 0);
-      const rawS = md.rawSettings || {};
-      const digits = Number(rawS.METER_DIGITS) || 4;
-      const wRate = (md.settings && md.settings.WATER_RATE !== undefined && md.settings.WATER_RATE !== '') ? Number(md.settings.WATER_RATE) : 0;
-      const eRate = (md.settings && md.settings.ELEC_RATE !== undefined && md.settings.ELEC_RATE !== '') ? Number(md.settings.ELEC_RATE) : 0;
-      const wPrev = parseMeterNum(r.waterPrev) ?? 0;
-      const ePrev = parseMeterNum(r.elecPrev) ?? 0;
-      const baseRent = Number(r.baseRent || 0);
-      const wUnits = Number(wVal) >= wPrev ? Number(wVal) - wPrev : (wRo ? (Math.pow(10, digits) - wPrev) + Number(wVal) : -1);
-      const eUnits = Number(eVal) >= ePrev ? Number(eVal) - ePrev : (eRo ? (Math.pow(10, digits) - ePrev) + Number(eVal) : -1);
-      if (wUnits < 0 || eUnits < 0) throw new Error(`ห้อง ${r.roomId} เลขมิเตอร์ติดลบ กรุณาตรวจสอบหรือติ๊ก RO`);
-
-      const wCost = calcUtilityClient(wUnits, wRate, rawS.WATER_MODEL, rawS.WATER_MIN_CHARGE, rawS.WATER_MIN_UNITS);
-      const eCost = calcUtilityClient(eUnits, eRate, rawS.ELEC_MODEL, rawS.ELEC_MIN_CHARGE, rawS.ELEC_MIN_UNITS);
-      const total = Math.max(0, baseRent + wCost + eCost + fee - disc);
-      const ym = document.getElementById('meterMonth').value;
-      const dueDate = document.getElementById('meterDueDate').value;
-      const items = [
-        { label: `ค่าไฟ (${ePrev} → ${eVal})`, qty: eUnits, unitPrice: eRate, amount: eCost },
-        { label: `ค่าน้ำ (${wPrev} → ${wVal})`, qty: wUnits, unitPrice: wRate, amount: wCost },
-        { label: `ค่าเช่ารายเดือน (ห้อง ${r.roomId})`, qty: 1, unitPrice: baseRent, amount: baseRent }
-      ];
-      if (fee > 0) items.push({ label: 'ค่าปรับ / ค่าบริการเพิ่มเติม', qty: 1, unitPrice: fee, amount: fee });
-
-      return {
-        idx,
-        invoiceId: r.invoiceId || `INV-${ym.replace('-', '')}-${r.roomId}`,
-        billingMonth: ym,
-        dueDate,
-        roomId: r.roomId,
-        tenantId: r.tenantId,
-        tenantName: r.tenantName,
-        tenantAddress: r.tenantAddress || '',
-        tenantPhone: r.tenantPhone || '',
-        lineUserId: r.lineUserId || '',
-        baseRent: baseRent,
-        waterPrev: wPrev,
-        waterCurr: Number(wVal),
-        waterRollover: wRo,
-        elecPrev: ePrev,
-        elecCurr: Number(eVal),
-        elecRollover: eRo,
-        oneTimeFee: fee,
-        discount: disc,
-        items,
-        total
-      };
-    }
-
     function openSingleRoomPreview(idx) {
       try {
         const obj = buildMeterRowPreviewObj(idx);
